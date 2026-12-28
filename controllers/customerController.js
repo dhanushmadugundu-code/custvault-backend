@@ -1,5 +1,9 @@
-// Member 5: Protected order CRUD, auto Order IDs, safe search, date filter, sorting, and RBAC.
-// Validates primitive field types, enforces Pending for customers, and protects IDOR boundaries.
+/**
+ * CustVault — Order Request Portal
+ * File: controllers/customerController.js
+ * Owner: Member 5 — Order CRUD, Search, Pagination & RBAC
+ * Responsibility: Implements auto ORD-XXX IDs, safe regex search, date/sort filters, KPI counts, IDOR guards, allowlisted updates, and admin deletes.
+ */
 const Customer = require('../models/Customer');
 const { ACCOUNT_STATUSES } = Customer;
 
@@ -16,8 +20,10 @@ const STRING_FIELD_LABELS = {
   notes: 'Order details',
 };
 
+// Escape user input before building case-insensitive regex search queries
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// Reject non-string payloads (prevents NoSQL operator injection)
 function validateOptionalStrings(body, fields) {
   for (const field of fields) {
     if (
@@ -32,6 +38,7 @@ function validateOptionalStrings(body, fields) {
   return null;
 }
 
+// Generate next sequential ORD-XXX identifier starting from ORD-101
 async function generateNextOrderCode() {
   const existing = await Customer.find(
     { customerCode: /^ORD-\d+$/ },
@@ -48,6 +55,7 @@ async function generateNextOrderCode() {
   return `ORD-${maxNum + 1}`;
 }
 
+// Map allowed sort query parameters to safe Mongoose sort objects
 function buildSortSpec(sortParam) {
   switch (sortParam) {
     case 'oldest':
@@ -67,6 +75,7 @@ function buildSortSpec(sortParam) {
   }
 }
 
+// Normalize polymorphic createdBy population with derived role label
 function serializeOrder(doc) {
   const obj = doc && typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
   if (obj.createdBy && typeof obj.createdBy === 'object' && obj.createdBy._id) {
@@ -80,6 +89,7 @@ function serializeOrder(doc) {
   return obj;
 }
 
+// POST /api/customers — create an order with auto/manual Order ID and role-enforced initial status
 const createCustomer = async (req, res, next) => {
   try {
     const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
@@ -176,6 +186,7 @@ const createCustomer = async (req, res, next) => {
   }
 };
 
+// GET /api/customers — role-scoped paginated list with search, status/date filters, sorting, and KPI counts
 const getAllCustomers = async (req, res, next) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -280,6 +291,7 @@ const getAllCustomers = async (req, res, next) => {
   }
 };
 
+// GET /api/customers/:id — read a single order with ownership check for customers
 const getCustomerById = async (req, res, next) => {
   try {
     const customer = await Customer.findById(req.params.id).populate(
@@ -318,6 +330,7 @@ const getCustomerById = async (req, res, next) => {
   }
 };
 
+// PUT /api/customers/:id — update allowlisted fields (accountStatus writable by admin only)
 const updateCustomer = async (req, res, next) => {
   try {
     const customer = await Customer.findById(req.params.id);
@@ -376,6 +389,7 @@ const updateCustomer = async (req, res, next) => {
   }
 };
 
+// DELETE /api/customers/:id — permanent deletion (guarded by authorizeRoles('admin') in routes)
 const deleteCustomer = async (req, res, next) => {
   try {
     const customer = await Customer.findByIdAndDelete(req.params.id);

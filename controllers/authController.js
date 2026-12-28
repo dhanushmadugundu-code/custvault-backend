@@ -1,5 +1,9 @@
-// Member 3: Separated authentication controller for 'users' (customers) and 'admins' (singleton).
-// Customer login never queries admins; admin login never queries users; signup always creates customers.
+/**
+ * CustVault — Order Request Portal
+ * File: controllers/authController.js
+ * Owner: Member 3 — Authentication & JWT Issuance
+ * Responsibility: Handles customer registration, separated customer/admin bcrypt logins, HS256 JWT signing, and current-profile lookup.
+ */
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
@@ -8,6 +12,7 @@ const Admin = require('../models/Admin');
 const emailRegex = /^\S+@\S+\.\S+$/;
 let cachedDummyHashPromise = null;
 
+// Cached dummy bcrypt hash used to equalize timing when an account is not found
 function getDummyHash() {
   if (!cachedDummyHashPromise) {
     const saltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10) || 12;
@@ -16,6 +21,7 @@ function getDummyHash() {
   return cachedDummyHashPromise;
 }
 
+// Sign HS256 JWT payload for customer accounts stored in 'users'
 const generateCustomerToken = (user) => {
   return jwt.sign(
     { userId: user._id, role: 'customer' },
@@ -27,6 +33,7 @@ const generateCustomerToken = (user) => {
   );
 };
 
+// Sign HS256 JWT payload for the singleton admin account stored in 'admins'
 const generateAdminToken = (admin) => {
   return jwt.sign(
     { userId: admin._id, role: 'admin', slot: admin.slot },
@@ -38,6 +45,7 @@ const generateAdminToken = (admin) => {
   );
 };
 
+// POST /api/auth/register — always creates a 'customer' document inside 'users'
 const registerUser = async (req, res, next) => {
   try {
     const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
@@ -121,6 +129,7 @@ const registerUser = async (req, res, next) => {
   }
 };
 
+// POST /api/auth/admin/login — authenticates strictly against the 'admins' collection
 const loginAdmin = async (req, res, next) => {
   try {
     const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
@@ -188,6 +197,7 @@ const loginAdmin = async (req, res, next) => {
   }
 };
 
+// POST /api/auth/login — authenticates customers strictly against 'users' (delegates portal==='admin' to loginAdmin)
 const loginUser = async (req, res, next) => {
   try {
     const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
@@ -258,6 +268,7 @@ const loginUser = async (req, res, next) => {
   }
 };
 
+// GET /api/auth/me — returns the verified identity hydrated by verifyToken
 const getMe = async (req, res, next) => {
   try {
     return res.status(200).json({

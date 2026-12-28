@@ -1,5 +1,9 @@
-// Member 2: Mongoose User schema mapped exclusively to customer accounts in 'users'.
-// Administrator identities live in the dedicated 'admins' collection via models/Admin.js.
+/**
+ * CustVault — Order Request Portal
+ * File: models/User.js
+ * Owner: Member 2 — Database Schemas & Provisioning
+ * Responsibility: Defines the customer login schema mapped strictly to the 'users' collection with an immutable 'customer' role.
+ */
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema(
@@ -42,6 +46,7 @@ const userSchema = new mongoose.Schema(
 
 const User = mongoose.model('User', userSchema);
 
+// Log background index build warnings without crashing the process
 User.on('index', (err) => {
   if (err) {
     console.warn(`[MongoDB Index Warning] User: ${err.message}`);

@@ -1,5 +1,10 @@
-// Member 4: Centralized Express error formatter for Mongoose, JSON, and HTTP errors.
-// Returns consistent { success: false, message } payloads without leaking stack traces.
+/**
+ * CustVault — Order Request Portal
+ * File: middleware/errorMiddleware.js
+ * Owner: Member 4 — Authorization Middleware & Error Handling
+ * Responsibility: Translates Mongoose, MongoDB duplicate-key, JSON parsing, size-limit, and server errors into safe JSON responses.
+ */
+// Express 4-arg centralized error handler (never leaks stack traces to clients)
 const errorHandler = (err, req, res, next) => {
   if (res.headersSent) {
     return next(err);

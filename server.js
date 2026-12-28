@@ -1,5 +1,9 @@
-// Member 1: Express application bootstrap, Safari-safe Helmet CSP, and static portal serving.
-// Uses Express 4 & 5 compatible fallback routing and centralized JSON error handling.
+/**
+ * CustVault — Order Request Portal
+ * File: server.js
+ * Owner: Madugundu Dhanush (Member 1) — Server Bootstrap & Security Configuration
+ * Responsibility: Initializes env config, MongoDB Atlas, Helmet CSP, CORS, JSON limits, API routes, and SPA fallback serving.
+ */
 const dotenv = require('dotenv');
 dotenv.config();
 
@@ -12,11 +16,13 @@ const authRoutes = require('./routes/authRoutes');
 const customerRoutes = require('./routes/customerRoutes');
 const errorHandler = require('./middleware/errorMiddleware');
 
+// Connect to MongoDB Atlas before mounting routes
 connectDB();
 
 const app = express();
 app.disable('x-powered-by');
 
+// Parse single or comma-separated allowed CORS origins (falls back to '*' if unset)
 const rawAllowedOrigin = process.env.ALLOWED_ORIGIN;
 const corsOrigin = rawAllowedOrigin
   ? rawAllowedOrigin.includes(',')
@@ -28,6 +34,7 @@ if (!rawAllowedOrigin && process.env.NODE_ENV === 'production') {
   console.warn('[Security Warning] ALLOWED_ORIGIN is not set; defaulting CORS origin to "*".');
 }
 
+// Strict same-origin CSP; upgradeInsecureRequests disabled so local HTTP works in Safari
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -52,11 +59,13 @@ app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '10kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Prevent browser caching of authenticated API responses
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
 
+// Public health endpoint used by Settings and uptime checks
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'OK', service: 'CustVault Order Request Portal API' });
 });
@@ -64,6 +73,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/customers', customerRoutes);
 
+// Express 4/5-safe catch-all for unmatched /api routes
 app.use('/api', (req, res) => {
   res.status(404).json({
     success: false,
@@ -71,6 +81,7 @@ app.use('/api', (req, res) => {
   });
 });
 
+// Serve SPA shell for non-API GET routes (including / and /admin)
 app.use((req, res) => {
   if (req.method === 'GET' && !req.path.startsWith('/api')) {
     return res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -81,6 +92,7 @@ app.use((req, res) => {
   });
 });
 
+// Centralized error formatter (registered last)
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;

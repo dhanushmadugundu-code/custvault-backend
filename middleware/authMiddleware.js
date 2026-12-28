@@ -1,9 +1,14 @@
-// Member 4: JWT verification (HS256) hydrating identities from 'users' or 'admins' strictly.
-// Never trusts unverified client roles and verifies admin authorization against 'admins'.
+/**
+ * CustVault — Order Request Portal
+ * File: middleware/authMiddleware.js
+ * Owner: Member 4 — Authorization Middleware & Error Handling
+ * Responsibility: Verifies HS256 Bearer JWTs against 'admins' or 'users' and enforces strict role-based access control.
+ */
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Admin = require('../models/Admin');
 
+// Verify HS256 Bearer token and hydrate req.user strictly from 'admins' or 'users'
 const verifyToken = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
@@ -105,6 +110,7 @@ const verifyToken = async (req, res, next) => {
   }
 };
 
+// Restrict route access to allowed roles and verify admin collection membership
 const authorizeRoles = (...allowedRoles) => (req, res, next) => {
   if (!req.user || !allowedRoles.includes(req.user.role)) {
     const role = req.user && req.user.role ? req.user.role : 'unknown';

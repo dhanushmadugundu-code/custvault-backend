@@ -1,7 +1,12 @@
-// Member 2: Mongoose Customer schema representing order requests using the canonical field names.
-// Keeps customerCode unique, allows repeat buyer emails, and defaults status to Pending.
+/**
+ * CustVault — Order Request Portal
+ * File: models/Customer.js
+ * Owner: Member 2 — Database Schemas & Provisioning
+ * Responsibility: Defines the order request schema in 'customers' with unique customerCode, non-unique email, and polymorphic owner refs.
+ */
 const mongoose = require('mongoose');
 
+// Allowed order lifecycle statuses (Pending, Active = Confirmed, Suspended = On Hold)
 const ACCOUNT_STATUSES = ['Pending', 'Active', 'Suspended'];
 
 const customerSchema = new mongoose.Schema(
@@ -82,11 +87,13 @@ const customerSchema = new mongoose.Schema(
   }
 );
 
+// Indexes supporting role-scoped status filtering and non-unique email lookups
 customerSchema.index({ createdBy: 1, accountStatus: 1 });
 customerSchema.index({ email: 1 });
 
 const Customer = mongoose.model('Customer', customerSchema);
 
+// Log background index build warnings without crashing the process
 Customer.on('index', (err) => {
   if (err) {
     console.warn(`[MongoDB Index Warning] Customer: ${err.message}`);

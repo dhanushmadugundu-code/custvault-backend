@@ -1,5 +1,9 @@
-// Member 1: Direct MongoDB Atlas connection pool, lifecycle listeners, and safe startup setup.
-// Ensures the dedicated 'admins' collection and singleton index exist; never alters DB name.
+/**
+ * CustVault — Order Request Portal
+ * File: config/db.js
+ * Owner: Madugundu Dhanush (Member 1) — Database Connection & Initialization
+ * Responsibility: Connects to MongoDB Atlas with pooling, cleans stale customer email indexes, and ensures the singleton 'admins' collection exists.
+ */
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const Customer = require('../models/Customer');
@@ -10,6 +14,7 @@ mongoose.connection.on('disconnected', () => {
   console.warn('[MongoDB Warning] Connection lost (disconnected).');
 });
 
+// Drop any legacy single-field unique index on customers.email so repeat orders work
 async function migrateCustomerEmailIndex() {
   try {
     const indexes = await Customer.collection.indexes();
@@ -28,6 +33,7 @@ async function migrateCustomerEmailIndex() {
   }
 }
 
+// Ensure 'admins' collection and unique indexes exist; seed only if env vars are set and no legacy admin exists
 async function ensureAdminsCollectionAndSeed() {
   try {
     const existingCols = await mongoose.connection.db
@@ -111,6 +117,7 @@ async function ensureAdminsCollectionAndSeed() {
   }
 }
 
+// Fail-fast MongoDB Atlas connection preserving the DB name in MONGO_URI
 const connectDB = async () => {
   try {
     if (!process.env.MONGO_URI) {

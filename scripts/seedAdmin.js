@@ -1,5 +1,9 @@
-// Member 1: Idempotent provisioning script for the dedicated singleton 'admins' collection.
-// Migrates a single legacy admin safely preserving _id, repairs indexes, and never prints passwords.
+/**
+ * CustVault — Order Request Portal
+ * File: scripts/seedAdmin.js
+ * Owner: Member 2 — Database Schemas & Provisioning (also owns package.json 'seed:admin' script)
+ * Responsibility: Idempotent CLI tool to inspect collections, verify indexes, safely migrate one legacy admin, or provision the singleton admin without printing passwords.
+ */
 const dotenv = require('dotenv');
 dotenv.config();
 
@@ -13,6 +17,7 @@ const Customer = require('../models/Customer');
 const emailRegex = /^\S+@\S+\.\S+$/;
 const BCRYPT_ROUNDS = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10) || 12;
 
+// Prompt helper for interactive terminal input
 function ask(question) {
   const rl = readline.createInterface({
     input: process.stdin,
@@ -26,6 +31,7 @@ function ask(question) {
   });
 }
 
+// Masked prompt helper so passwords are not echoed in the terminal
 function askHidden(question) {
   return new Promise((resolve) => {
     const rl = readline.createInterface({
@@ -56,6 +62,7 @@ async function listCollectionNames() {
   return new Set(cols.map((c) => c.name));
 }
 
+// Inspect whether 'admins' has a unique single-field index on slot
 async function getAdminSingletonIndexInfo() {
   try {
     const indexes = await Admin.collection.indexes();
@@ -75,6 +82,7 @@ async function getAdminSingletonIndexInfo() {
   }
 }
 
+// Remove any stale single-field unique index on customers.email
 async function dropStaleCustomerEmailIndexes() {
   try {
     const indexes = await Customer.collection.indexes();
@@ -98,6 +106,7 @@ async function dropStaleCustomerEmailIndexes() {
   }
 }
 
+// Drop legacy users.role index only after zero legacy admin documents remain in 'users'
 async function dropLegacyUserRoleIndexIfSafe(legacyCount) {
   if (legacyCount > 0) return;
   try {
@@ -115,6 +124,7 @@ async function dropLegacyUserRoleIndexIfSafe(legacyCount) {
   }
 }
 
+// Read-only report used with the --status flag
 async function printStatus() {
   const names = await listCollectionNames();
   const hasUsers = names.has('users');
@@ -157,6 +167,7 @@ async function printStatus() {
   }
 }
 
+// Main provisioning and safe single-admin migration flow
 async function run() {
   const args = new Set(process.argv.slice(2));
   const statusOnly = args.has('--status');
