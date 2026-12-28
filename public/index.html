@@ -1,511 +1,1219 @@
-<!-- Member 6: Semantic HTML shell for the CustVault Order Request Portal (Customer & Single-Admin). -->
-<!-- Helmet CSP compliant with zero inline scripts, inline styles, event handlers, or external assets. -->
+<!-- Member 6: Semantic HTML shell for CustVault — Smart Order Management Platform. -->
+<!-- Strictly offline and Helmet CSP compliant: zero inline scripts, styles, handlers, or CDNs. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CustVault — Order Request Portal</title>
-  <link rel="stylesheet" href="./style.css?v=4">
-  <script src="./app.js?v=4" defer></script>
+  <title>CustVault — Smart Order Management Platform</title>
+  <link rel="stylesheet" href="./style.css?v=7">
+  <script src="./app.js?v=8" defer></script>
 </head>
 <body>
   <!-- Session Verification Splash -->
   <div id="boot-screen" class="boot-screen" role="status" aria-live="polite">
-    <div class="logo-mark logo-mark-lg" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <div class="brand-mark brand-mark-lg" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
         <polyline points="8.5 12.2 11 14.7 15.8 9.8"></polyline>
       </svg>
     </div>
-    <p class="boot-label">Loading CustVault...</p>
+    <p class="boot-label">Verifying your CustVault session...</p>
   </div>
 
-  <!-- VIEW 1: AUTHENTICATION SCREEN -->
+  <!-- AUTHENTICATION SCREEN (/ and /admin) -->
   <div id="auth-view" class="auth-layout hidden">
-    <aside class="auth-brand-panel" aria-label="CustVault overview">
-      <div class="brand-lockup brand-lockup-light">
-        <div class="logo-mark logo-mark-inv" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <aside id="auth-aside" class="auth-aside" aria-label="About CustVault">
+      <div class="brand-lockup">
+        <div class="brand-mark brand-mark-inv" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
             <polyline points="8.5 12.2 11 14.7 15.8 9.8"></polyline>
           </svg>
         </div>
-        <div class="brand-text">
-          <span class="brand-wordmark">CustVault</span>
-          <span class="brand-sublabel">Order Request Portal</span>
+        <div class="brand-copy">
+          <span class="brand-name brand-name-light">CustVault</span>
+          <span class="brand-sub brand-sub-light">Smart Order Management Platform</span>
         </div>
       </div>
 
-      <div class="auth-brand-copy">
-        <h1 id="auth-brand-heading">Order requests and fulfillment tracking.</h1>
-        <p id="auth-brand-desc" class="auth-brand-desc">Submit structured buyer orders, track confirmation status, and manage fulfillment inside a single role-isolated workspace.</p>
+      <div class="auth-aside-body">
+        <span id="auth-aside-badge" class="auth-eyebrow">Order Operations</span>
+        <h1 id="auth-aside-title">Precision order intake and fulfillment visibility.</h1>
+        <p id="auth-aside-desc">Submit, track, and verify customer order requests inside a clean, role-isolated enterprise workspace.</p>
 
-        <div class="auth-feature-list">
-          <div class="auth-feature-item">
-            <strong>Sequential Order IDs</strong>
-            <span>Every order receives a unique immutable ORD-XXX identifier automatically.</span>
-          </div>
-          <div class="auth-feature-item">
-            <strong>Single-Admin Architecture</strong>
-            <span>Public sign-ups always create Customer accounts; admin actions remain restricted.</span>
-          </div>
-          <div class="auth-feature-item">
-            <strong>Verified Session Security</strong>
-            <span>Salted bcrypt password hashing, server-verified sessions, and owner isolation.</span>
-          </div>
+        <!-- Tasteful abstract product-themed SVG artwork (zero external assets) -->
+        <div id="auth-art-customer" class="auth-art" aria-hidden="true">
+          <svg viewBox="0 0 420 206" width="420" height="206" fill="none">
+            <rect x="1" y="1" width="418" height="204" rx="12" fill="#1E2F4B" stroke="#2D4265" stroke-width="1"></rect>
+            <circle cx="24" cy="22" r="3.5" fill="#41587D"></circle>
+            <circle cx="38" cy="22" r="3.5" fill="#41587D"></circle>
+            <circle cx="52" cy="22" r="3.5" fill="#41587D"></circle>
+            <rect x="296" y="15" width="100" height="14" rx="7" fill="#2A3F62"></rect>
+            <line x1="1" y1="42" x2="419" y2="42" stroke="#2D4265" stroke-width="1"></line>
+
+            <rect x="22" y="58" width="114" height="50" rx="8" fill="#17243A" stroke="#2D4265"></rect>
+            <rect x="34" y="70" width="44" height="6" rx="3" fill="#6B83FF" opacity="0.65"></rect>
+            <rect x="34" y="84" width="66" height="11" rx="3" fill="#E7EBF2" opacity="0.9"></rect>
+
+            <rect x="152" y="58" width="114" height="50" rx="8" fill="#17243A" stroke="#2D4265"></rect>
+            <rect x="164" y="70" width="52" height="6" rx="3" fill="#15966B"></rect>
+            <rect x="164" y="84" width="54" height="11" rx="3" fill="#E7EBF2" opacity="0.9"></rect>
+
+            <rect x="282" y="58" width="114" height="50" rx="8" fill="#17243A" stroke="#2D4265"></rect>
+            <rect x="294" y="70" width="48" height="6" rx="3" fill="#D99A32"></rect>
+            <rect x="294" y="84" width="42" height="11" rx="3" fill="#E7EBF2" opacity="0.9"></rect>
+
+            <rect x="22" y="124" width="374" height="64" rx="8" fill="#17243A" stroke="#2D4265"></rect>
+            <rect x="36" y="140" width="52" height="10" rx="4" fill="#4563EB" opacity="0.85"></rect>
+            <rect x="104" y="142" width="108" height="6" rx="3" fill="#9AA8C0" opacity="0.55"></rect>
+            <rect x="234" y="142" width="42" height="6" rx="3" fill="#9AA8C0" opacity="0.35"></rect>
+            <rect x="320" y="138" width="60" height="14" rx="7" fill="#15966B" opacity="0.25"></rect>
+            <circle cx="332" cy="145" r="2.5" fill="#15966B"></circle>
+            <rect x="340" y="143" width="30" height="4" rx="2" fill="#4DD2A4"></rect>
+
+            <line x1="36" y1="160" x2="380" y2="160" stroke="#263957" stroke-width="1"></line>
+            <rect x="36" y="169" width="52" height="10" rx="4" fill="#2A3F62"></rect>
+            <rect x="104" y="171" width="90" height="6" rx="3" fill="#9AA8C0" opacity="0.45"></rect>
+            <rect x="234" y="171" width="34" height="6" rx="3" fill="#9AA8C0" opacity="0.3"></rect>
+            <rect x="320" y="167" width="60" height="14" rx="7" fill="#D99A32" opacity="0.22"></rect>
+            <circle cx="332" cy="174" r="2.5" fill="#D99A32"></circle>
+            <rect x="340" y="172" width="28" height="4" rx="2" fill="#F0BC61"></rect>
+          </svg>
         </div>
+
+        <div id="auth-art-admin" class="auth-art hidden" aria-hidden="true">
+          <svg viewBox="0 0 420 176" width="420" height="176" fill="none">
+            <rect x="1" y="1" width="418" height="174" rx="12" fill="#1E2F4B" stroke="#2D4265" stroke-width="1"></rect>
+            <rect x="28" y="28" width="52" height="52" rx="12" fill="#17243A" stroke="#4563EB" stroke-width="1.5"></rect>
+            <path d="M54 41l12 5v9c0 8-5 14-12 17-7-3-12-9-12-17v-9l12-5z" stroke="#6B83FF" stroke-width="1.8" stroke-linejoin="round"></path>
+            <polyline points="49 56 52.5 59.5 59.5 52.5" stroke="#15966B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <rect x="98" y="38" width="160" height="9" rx="4.5" fill="#E7EBF2" opacity="0.85"></rect>
+            <rect x="98" y="57" width="248" height="6" rx="3" fill="#9AA8C0" opacity="0.45"></rect>
+            <line x1="28" y1="102" x2="392" y2="102" stroke="#2D4265" stroke-width="1"></line>
+            <rect x="28" y="120" width="110" height="32" rx="8" fill="#17243A" stroke="#2D4265"></rect>
+            <circle cx="44" cy="136" r="3.5" fill="#15966B"></circle>
+            <rect x="55" y="133" width="66" height="6" rx="3" fill="#E7EBF2" opacity="0.75"></rect>
+            <rect x="155" y="120" width="110" height="32" rx="8" fill="#17243A" stroke="#2D4265"></rect>
+            <circle cx="171" cy="136" r="3.5" fill="#6B83FF"></circle>
+            <rect x="182" y="133" width="66" height="6" rx="3" fill="#E7EBF2" opacity="0.75"></rect>
+            <rect x="282" y="120" width="110" height="32" rx="8" fill="#17243A" stroke="#2D4265"></rect>
+            <circle cx="298" cy="136" r="3.5" fill="#D99A32"></circle>
+            <rect x="309" y="133" width="66" height="6" rx="3" fill="#E7EBF2" opacity="0.75"></rect>
+          </svg>
+        </div>
+
+        <ul class="auth-points">
+          <li>
+            <span class="auth-point-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </span>
+            <div>
+              <strong>Immutable Order IDs</strong>
+              <span>Automatic sequential ORD-XXX references prevent duplicate tracking codes.</span>
+            </div>
+          </li>
+          <li>
+            <span class="auth-point-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </span>
+            <div>
+              <strong>Strict Singleton Admin</strong>
+              <span>Database-enforced single administrator with isolated customer access.</span>
+            </div>
+          </li>
+        </ul>
       </div>
 
-      <p class="auth-stack-line">MongoDB Atlas · Express REST API</p>
+      <div class="auth-aside-footer">
+        <span class="auth-stack">Bcrypt 12 Rounds &middot; HS256 JWT &middot; MongoDB Atlas</span>
+      </div>
     </aside>
 
-    <main class="auth-form-panel">
+    <main class="auth-main">
       <div class="auth-card">
+        <!-- Customer Auth Section (/) -->
         <div id="customer-auth-section">
-          <div class="auth-card-tabs" role="tablist" aria-label="Authentication mode">
+          <div class="auth-card-head">
+            <h2>Customer Portal</h2>
+            <p>Sign in to manage your orders or create a new customer account.</p>
+          </div>
+
+          <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
             <button id="auth-tab-login" type="button" class="auth-tab active" role="tab" aria-selected="true">Sign in</button>
             <button id="auth-tab-register" type="button" class="auth-tab" role="tab" aria-selected="false">Create account</button>
           </div>
 
-          <div id="auth-alert" class="inline-alert hidden" role="alert"></div>
+          <div id="auth-alert" class="alert hidden" role="alert"></div>
 
-          <!-- Sign In Form -->
           <form id="form-login" class="form-stack" novalidate>
             <div class="field">
-              <label for="login-email">Email Address</label>
-              <input id="login-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+              <label for="login-email">Email Address <span class="req" aria-hidden="true">*</span></label>
+              <input id="login-email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required>
+              <span id="err-login-email" class="field-error hidden"></span>
             </div>
             <div class="field">
-              <label for="login-password">Password</label>
-              <div class="input-password-wrap">
+              <label for="login-password">Password <span class="req" aria-hidden="true">*</span></label>
+              <div class="password-wrap">
                 <input id="login-password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
-                <button id="btn-login-pw-toggle" type="button" class="pw-toggle-btn" aria-label="Show password">Show</button>
+                <button id="btn-login-pw-toggle" type="button" class="pw-btn" aria-label="Show password">Show</button>
               </div>
+              <span id="err-login-password" class="field-error hidden"></span>
             </div>
-            <button id="btn-login-submit" type="submit" class="btn btn-primary btn-block">Sign in</button>
+            <button id="btn-login-submit" type="submit" class="btn btn-primary btn-lg btn-block">Sign in</button>
           </form>
 
-          <!-- Create Account Form (Customer-only, NO role dropdown) -->
           <form id="form-register" class="form-stack hidden" novalidate>
-            <div class="signup-role-note">New sign-ups create a Customer account.</div>
+            <div class="info-banner">New sign-ups create a Customer account.</div>
             <div class="field">
-              <label for="reg-fullname">Full Name</label>
+              <label for="reg-fullname">Full Name <span class="req" aria-hidden="true">*</span></label>
               <input id="reg-fullname" name="fullName" type="text" placeholder="Maya Deshmukh" autocomplete="name" minlength="2" maxlength="80" required>
+              <span id="err-reg-fullname" class="field-error hidden"></span>
             </div>
             <div class="field">
-              <label for="reg-email">Email Address</label>
-              <input id="reg-email" name="email" type="email" placeholder="maya@example.com" autocomplete="email" required>
+              <label for="reg-email">Email Address <span class="req" aria-hidden="true">*</span></label>
+              <input id="reg-email" name="email" type="email" placeholder="maya@company.com" autocomplete="email" required>
+              <span id="err-reg-email" class="field-error hidden"></span>
             </div>
             <div class="field">
-              <label for="reg-password">Password</label>
-              <div class="input-password-wrap">
-                <input id="reg-password" name="password" type="password" placeholder="Create a password" autocomplete="new-password" minlength="8" required>
-                <button id="btn-reg-pw-toggle" type="button" class="pw-toggle-btn" aria-label="Show password">Show</button>
+              <label for="reg-password">Password <span class="req" aria-hidden="true">*</span></label>
+              <div class="password-wrap">
+                <input id="reg-password" name="password" type="password" placeholder="Minimum 8 characters" autocomplete="new-password" minlength="8" required>
+                <button id="btn-reg-pw-toggle" type="button" class="pw-btn" aria-label="Show password">Show</button>
               </div>
-              <span class="field-hint">Minimum 8 characters.</span>
+              <span id="err-reg-password" class="field-error hidden"></span>
             </div>
-            <button id="btn-register-submit" type="submit" class="btn btn-primary btn-block">Create account</button>
+            <div class="field">
+              <label for="reg-confirm-password">Confirm Password <span class="req" aria-hidden="true">*</span></label>
+              <div class="password-wrap">
+                <input id="reg-confirm-password" name="confirmPassword" type="password" placeholder="Re-enter your password" autocomplete="new-password" minlength="8" required>
+                <button id="btn-reg-confirm-pw-toggle" type="button" class="pw-btn" aria-label="Show confirm password">Show</button>
+              </div>
+              <span id="err-reg-confirm-password" class="field-error hidden"></span>
+            </div>
+            <span class="field-hint">Phone number is collected on each individual order request.</span>
+            <button id="btn-register-submit" type="submit" class="btn btn-primary btn-lg btn-block">Create account</button>
           </form>
 
-          <div class="auth-admin-switch">
-            <span class="auth-switch-hint">Store owner?</span>
-            <button id="btn-open-admin-portal" type="button" class="btn btn-secondary btn-sm">Admin Login</button>
+          <div class="auth-switch-bar">
+            <span>Store owner?</span>
+            <button id="btn-open-admin-portal" type="button" class="btn btn-outline btn-sm">Admin Login</button>
           </div>
         </div>
 
-        <!-- Dedicated Admin Sign-In Section (/admin) -->
+        <!-- Dedicated Admin Sign-In Section (/admin) — minimal, sign-in only -->
         <div id="admin-auth-section" class="hidden">
-          <button id="btn-back-customer" type="button" class="auth-back-link">&larr; Back to Customer Sign In</button>
-          <h2 class="admin-auth-heading">Admin Sign In</h2>
+          <button id="btn-back-customer" type="button" class="back-link">&larr; Back to Customer Sign In</button>
+          <div class="auth-card-head">
+            <span class="admin-access-chip">Restricted Access</span>
+            <h2>Admin Sign In</h2>
+            <p>Sign in with the authorized administrator account.</p>
+          </div>
 
-          <div id="admin-auth-alert" class="inline-alert hidden" role="alert"></div>
+          <div id="admin-auth-alert" class="alert hidden" role="alert"></div>
 
           <form id="form-admin-login" class="form-stack" novalidate>
             <div class="field">
-              <label for="admin-identifier">Admin Username or Email</label>
-              <input id="admin-identifier" name="identifier" type="text" placeholder="admin" autocomplete="username" required>
+              <label for="admin-identifier">Admin Username or Email <span class="req" aria-hidden="true">*</span></label>
+              <input id="admin-identifier" name="identifier" type="text" placeholder="admin@company.com" autocomplete="username" required>
+              <span id="err-admin-identifier" class="field-error hidden"></span>
             </div>
             <div class="field">
-              <label for="admin-password">Password</label>
-              <div class="input-password-wrap">
-                <input id="admin-password" name="password" type="password" placeholder="Enter admin password" autocomplete="current-password" required>
-                <button id="btn-admin-pw-toggle" type="button" class="pw-toggle-btn" aria-label="Show password">Show</button>
+              <label for="admin-password">Password <span class="req" aria-hidden="true">*</span></label>
+              <div class="password-wrap">
+                <input id="admin-password" name="password" type="password" placeholder="Enter administrator password" autocomplete="current-password" required>
+                <button id="btn-admin-pw-toggle" type="button" class="pw-btn" aria-label="Show password">Show</button>
               </div>
+              <span id="err-admin-password" class="field-error hidden"></span>
             </div>
-            <button id="btn-admin-submit" type="submit" class="btn btn-primary btn-block">Sign in to Admin Portal</button>
+            <button id="btn-admin-submit" type="submit" class="btn btn-navy btn-lg btn-block">Sign in to Admin Portal</button>
           </form>
-
-          <div class="demo-creds-box" aria-label="Local demo credentials">
-            <div class="demo-creds-header">
-              <span class="demo-creds-title">Local Demo Credentials</span>
-              <button id="btn-fill-admin-defaults" type="button" class="btn btn-secondary btn-sm">Fill defaults</button>
-            </div>
-            <div class="demo-creds-rows">
-              <div class="demo-creds-row">
-                <span class="demo-creds-key">Username:</span>
-                <code class="demo-creds-val">admin</code>
-              </div>
-              <div class="demo-creds-row">
-                <span class="demo-creds-key">Password:</span>
-                <code class="demo-creds-val">admin123</code>
-              </div>
-            </div>
-          </div>
-
-          <p class="demo-creds-note">For local demo use only. Remove demo hint and change password before public deployment.</p>
         </div>
       </div>
     </main>
   </div>
 
-  <!-- CUSTOMER GUARD NOTICE (when signed in as customer on /admin) -->
+  <!-- CUSTOMER GUARD (when a customer navigates to /admin) -->
   <div id="customer-admin-guard" class="guard-shell hidden" role="region" aria-labelledby="guard-heading">
     <div class="guard-card">
+      <div class="guard-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
       <h1 id="guard-heading">Admin Portal Restricted</h1>
-      <p id="guard-message" class="guard-desc">You are currently signed in with a Customer account. Only the Store Admin can access the Admin Portal.</p>
+      <p id="guard-message" class="guard-desc">You are currently signed in with a Customer account. Only the authorized administrator can open this portal.</p>
       <div class="guard-actions">
-        <button id="btn-guard-my-orders" type="button" class="btn btn-primary">Go to My Orders</button>
-        <button id="btn-guard-switch-admin" type="button" class="btn btn-secondary">Sign out &amp; open Admin Login</button>
+        <button id="btn-guard-my-orders" type="button" class="btn btn-primary">Go to My Dashboard</button>
+        <button id="btn-guard-switch-admin" type="button" class="btn btn-outline">Sign out &amp; open Admin Login</button>
       </div>
     </div>
   </div>
 
-  <!-- VIEW 2: AUTHENTICATED WORKSPACE -->
+  <!-- AUTHENTICATED APPLICATION SHELL -->
   <div id="app-view" class="app-shell hidden">
     <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
 
+    <!-- Collapsible Sidebar (White for Customer, Deep Navy #17243A for Admin) -->
     <aside id="sidebar" class="sidebar" aria-label="Workspace navigation">
-      <div class="sidebar-top">
+      <div class="sidebar-brand">
         <div class="brand-lockup">
-          <div class="logo-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
               <polyline points="8.5 12.2 11 14.7 15.8 9.8"></polyline>
             </svg>
           </div>
-          <div class="brand-text">
-            <span class="brand-wordmark brand-wordmark-dark">CustVault</span>
-            <span class="brand-sublabel brand-sublabel-dark">Order Request Portal</span>
+          <div class="brand-copy sidebar-hide-collapsed">
+            <span class="brand-name">CustVault</span>
+            <span id="sidebar-portal-sub" class="brand-sub">Customer Portal</span>
           </div>
         </div>
-        <button id="btn-close-sidebar" type="button" class="icon-btn mobile-only" aria-label="Close navigation">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <button id="btn-close-sidebar" type="button" class="icon-btn mobile-only" aria-label="Close menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="6" y1="6" x2="18" y2="18"></line>
             <line x1="18" y1="6" x2="6" y2="18"></line>
           </svg>
         </button>
       </div>
 
-      <div class="sidebar-nav-section">
-        <span class="sidebar-section-label">WORKSPACE</span>
-        <nav class="sidebar-nav" aria-label="Order status filters">
-          <button id="nav-all" type="button" class="nav-item active" data-nav-status="">
-            <span id="nav-primary-label">My Orders</span>
-            <span id="nav-count-total" class="nav-count">0</span>
+      <div class="sidebar-scroll">
+        <div class="nav-group">
+          <span class="nav-group-label sidebar-hide-collapsed">Overview</span>
+          <button id="nav-dashboard" type="button" class="nav-item active" data-nav="dashboard" title="Dashboard">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span id="nav-dashboard-label" class="sidebar-hide-collapsed">My Dashboard</span>
           </button>
-          <button id="nav-active" type="button" class="nav-item" data-nav-status="Active">
-            <span class="nav-label-with-dot"><span class="status-dot dot-active" aria-hidden="true"></span>Confirmed</span>
-            <span id="nav-count-active" class="nav-count">0</span>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-label sidebar-hide-collapsed">Orders</span>
+          <button id="nav-orders-all" type="button" class="nav-item" data-nav="orders" data-status="" title="Orders">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+              <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+              <line x1="9" y1="12" x2="15" y2="12"></line>
+              <line x1="9" y1="16" x2="13" y2="16"></line>
+            </svg>
+            <span id="nav-orders-label" class="sidebar-hide-collapsed">My Orders</span>
+            <span id="nav-count-total" class="nav-badge sidebar-hide-collapsed">0</span>
           </button>
-          <button id="nav-pending" type="button" class="nav-item" data-nav-status="Pending">
-            <span class="nav-label-with-dot"><span class="status-dot dot-pending" aria-hidden="true"></span>Pending</span>
-            <span id="nav-count-pending" class="nav-count">0</span>
+          <button id="nav-orders-pending" type="button" class="nav-item" data-nav="orders" data-status="Pending" title="Pending Orders">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15 14"></polyline>
+            </svg>
+            <span class="sidebar-hide-collapsed">Pending</span>
+            <span id="nav-count-pending" class="nav-badge nav-badge-amber sidebar-hide-collapsed">0</span>
           </button>
-          <button id="nav-suspended" type="button" class="nav-item" data-nav-status="Suspended">
-            <span class="nav-label-with-dot"><span class="status-dot dot-suspended" aria-hidden="true"></span>On Hold</span>
-            <span id="nav-count-suspended" class="nav-count">0</span>
+          <button id="nav-orders-active" type="button" class="nav-item" data-nav="orders" data-status="Active" title="Confirmed Orders">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <span class="sidebar-hide-collapsed">Confirmed</span>
+            <span id="nav-count-active" class="nav-badge nav-badge-green sidebar-hide-collapsed">0</span>
           </button>
-        </nav>
+          <button id="nav-orders-suspended" type="button" class="nav-item" data-nav="orders" data-status="Suspended" title="On Hold Orders">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="10" y1="9" x2="10" y2="15"></line>
+              <line x1="14" y1="9" x2="14" y2="15"></line>
+            </svg>
+            <span class="sidebar-hide-collapsed">On Hold</span>
+            <span id="nav-count-suspended" class="nav-badge nav-badge-red sidebar-hide-collapsed">0</span>
+          </button>
+
+          <button id="nav-customers" type="button" class="nav-item admin-only hidden" data-nav="customers" title="Customer Orders">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span class="sidebar-hide-collapsed">Customer Orders</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-label sidebar-hide-collapsed">Account</span>
+          <button id="nav-profile" type="button" class="nav-item customer-only" data-nav="profile" title="Profile">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span class="sidebar-hide-collapsed">Account / Profile</span>
+          </button>
+          <button id="nav-support" type="button" class="nav-item customer-only" data-nav="support" title="Help & Support">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span class="sidebar-hide-collapsed">Help &amp; Support</span>
+          </button>
+          <button id="nav-settings" type="button" class="nav-item admin-only hidden" data-nav="settings" title="Settings">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span class="sidebar-hide-collapsed">Settings</span>
+          </button>
+        </div>
       </div>
 
       <div class="sidebar-footer">
-        <div class="account-profile">
-          <div id="account-monogram" class="monogram" aria-hidden="true">CV</div>
-          <div class="account-details">
-            <span id="account-fullname" class="account-fullname">—</span>
-            <span id="account-email" class="account-email">—</span>
+        <div class="sidebar-user">
+          <div id="sidebar-avatar" class="avatar" aria-hidden="true">CV</div>
+          <div class="sidebar-user-meta sidebar-hide-collapsed">
+            <span id="sidebar-user-name" class="sidebar-user-name">&mdash;</span>
+            <span id="sidebar-user-role" class="sidebar-user-role">Customer</span>
           </div>
         </div>
-        <div class="account-actions">
-          <span id="account-role-pill" class="role-pill">Customer</span>
-          <button id="btn-signout" type="button" class="btn btn-secondary btn-sm">Sign out</button>
-        </div>
+        <button id="btn-sidebar-logout" type="button" class="nav-item nav-logout" title="Logout">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span class="sidebar-hide-collapsed">Logout</span>
+        </button>
       </div>
     </aside>
 
+    <!-- MAIN WORKSPACE -->
     <div class="main-column">
       <header class="topbar">
         <div class="topbar-left">
-          <button id="btn-open-sidebar" type="button" class="icon-btn mobile-only" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <button id="btn-open-sidebar" type="button" class="icon-btn mobile-only" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <line x1="4" y1="6" x2="20" y2="6"></line>
               <line x1="4" y1="12" x2="20" y2="12"></line>
               <line x1="4" y1="18" x2="20" y2="18"></line>
             </svg>
           </button>
-          <div class="topbar-titles">
-            <h1 id="page-title" class="page-title">My Orders</h1>
-            <p id="page-subtitle" class="page-subtitle">Place and track your order requests</p>
+          <button id="btn-collapse-sidebar" type="button" class="icon-btn desktop-only" aria-label="Collapse sidebar" aria-expanded="true" title="Toggle sidebar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+          </button>
+          <div class="topbar-heading">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <span>CustVault</span>
+              <span aria-hidden="true">/</span>
+              <span id="breadcrumb-parent" class="hidden">Orders</span>
+              <span id="breadcrumb-sep" class="hidden" aria-hidden="true">/</span>
+              <span id="breadcrumb-current">My Dashboard</span>
+            </nav>
+            <h1 id="page-title" class="page-title">My Dashboard</h1>
           </div>
         </div>
-        <button id="btn-new-order" type="button" class="btn btn-primary">+ New Order</button>
+
+        <div class="topbar-right">
+          <div class="topbar-search">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7.5"></circle>
+              <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+            </svg>
+            <input id="global-search" type="search" placeholder="Search orders..." aria-label="Search orders globally">
+          </div>
+
+          <button id="btn-new-order" type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span class="btn-label-hide-xs">New Order</span>
+          </button>
+
+          <div class="account-menu-wrap">
+            <button id="btn-account-menu" type="button" class="avatar-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu" aria-label="Open account menu">
+              <span id="header-avatar" class="avatar avatar-sm">CV</span>
+            </button>
+            <div id="account-menu" class="dropdown-menu hidden" role="menu">
+              <div class="dropdown-header">
+                <strong id="menu-user-name">&mdash;</strong>
+                <span id="menu-user-email">&mdash;</span>
+              </div>
+              <button id="menu-item-profile" type="button" class="dropdown-item customer-only" role="menuitem">Account / Profile</button>
+              <button id="menu-item-support" type="button" class="dropdown-item customer-only" role="menuitem">Help &amp; Support</button>
+              <button id="menu-item-settings" type="button" class="dropdown-item admin-only hidden" role="menuitem">Settings</button>
+              <div class="dropdown-divider"></div>
+              <button id="menu-item-logout" type="button" class="dropdown-item dropdown-danger" role="menuitem">Sign out</button>
+            </div>
+          </div>
+        </div>
       </header>
 
-      <main class="workspace">
-        <!-- KPI Summary Strip -->
-        <section class="kpi-grid" aria-label="Order summary">
-          <button type="button" class="kpi-card active" data-kpi-status="">
-            <span class="kpi-label">Total Orders</span>
-            <strong id="kpi-total" class="kpi-figure">0</strong>
-          </button>
-          <button type="button" class="kpi-card" data-kpi-status="Active">
-            <span class="kpi-label"><span class="status-dot dot-active" aria-hidden="true"></span>Confirmed</span>
-            <strong id="kpi-active" class="kpi-figure">0</strong>
-          </button>
-          <button type="button" class="kpi-card" data-kpi-status="Pending">
-            <span class="kpi-label"><span class="status-dot dot-pending" aria-hidden="true"></span>Pending</span>
-            <strong id="kpi-pending" class="kpi-figure">0</strong>
-          </button>
-          <button type="button" class="kpi-card" data-kpi-status="Suspended">
-            <span class="kpi-label"><span class="status-dot dot-suspended" aria-hidden="true"></span>On Hold</span>
-            <strong id="kpi-suspended" class="kpi-figure">0</strong>
-          </button>
-        </section>
-
-        <!-- Table Card -->
-        <section class="table-card" aria-label="Order requests">
-          <div class="toolbar">
-            <div class="search-wrap">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7.5"></circle>
-                <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
-              </svg>
-              <input id="search-input" type="search" placeholder="Search Order ID, buyer, product, phone..." aria-label="Search orders">
-            </div>
-
-            <div class="toolbar-controls">
-              <select id="status-filter" aria-label="Filter by order status">
-                <option value="">All statuses</option>
-                <option value="Pending">Pending</option>
-                <option value="Active">Confirmed</option>
-                <option value="Suspended">On Hold</option>
-              </select>
-              <select id="limit-select" aria-label="Rows per page">
-                <option value="10" selected>10 / page</option>
-                <option value="20">20 / page</option>
-                <option value="50">50 / page</option>
-              </select>
-              <button id="btn-reset-filters" type="button" class="btn btn-ghost btn-sm hidden">Reset</button>
-              <button id="btn-refresh" type="button" class="btn btn-secondary btn-sm">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                  <polyline points="21 3 21 9 15 9"></polyline>
+      <main class="content">
+        <div class="content-inner">
+          <!-- Generated Order ID Confirmation Banner -->
+          <div id="created-order-banner" class="created-banner hidden" role="status" aria-live="polite">
+            <div class="created-banner-left">
+              <span class="created-banner-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
-                <span>Refresh</span>
+              </span>
+              <span>Order created successfully: <strong id="created-order-code" class="code-pill">ORD-101</strong></span>
+            </div>
+            <div class="created-banner-actions">
+              <button id="btn-view-created-order" type="button" class="btn btn-outline btn-sm">View Details</button>
+              <button id="btn-dismiss-created-banner" type="button" class="icon-btn" aria-label="Dismiss banner">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                </svg>
               </button>
             </div>
           </div>
 
-          <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Order ID</th>
-                  <th>Buyer</th>
-                  <th>Order Details</th>
-                  <th>Phone</th>
-                  <th>Shop / Business</th>
-                  <th>Status</th>
-                  <th id="th-created-by" class="hidden">Created By</th>
-                  <th>Updated</th>
-                  <th class="col-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="orders-tbody">
-                <tr>
-                  <td colspan="9" class="table-state">Loading orders...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="pagination-footer">
-            <span id="pagination-summary" class="pagination-summary">0 orders</span>
-            <div class="pagination-controls">
-              <button id="btn-prev" type="button" class="btn btn-secondary btn-sm" disabled>Previous</button>
-              <span id="pagination-page" class="pagination-page">Page 1 of 1</span>
-              <button id="btn-next" type="button" class="btn btn-secondary btn-sm" disabled>Next</button>
+          <!-- VIEW: DASHBOARD (Asymmetric Enterprise SaaS Layout) -->
+          <section id="view-dashboard" class="view-section">
+            <div class="welcome-bar">
+              <div>
+                <h2 id="welcome-title" class="welcome-title">Welcome back</h2>
+                <p id="welcome-sub" class="welcome-sub">Here is the live status of your order requests.</p>
+              </div>
+              <div class="welcome-actions">
+                <button id="btn-dash-review-pending" type="button" class="btn btn-outline btn-sm admin-only hidden">Review Pending</button>
+                <button id="btn-dash-refresh" type="button" class="btn btn-outline btn-sm">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                    <polyline points="21 3 21 9 15 9"></polyline>
+                  </svg>
+                  <span>Refresh</span>
+                </button>
+                <button id="btn-dash-create" type="button" class="btn btn-primary btn-sm">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  <span>Create New Order</span>
+                </button>
+              </div>
             </div>
-          </div>
-        </section>
+
+            <div class="kpi-grid">
+              <button type="button" class="kpi-card kpi-total" data-jump-status="">
+                <div class="kpi-top">
+                  <span id="kpi-label-total" class="kpi-label">Total Orders</span>
+                  <span class="kpi-icon kpi-icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+                      <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+                    </svg>
+                  </span>
+                </div>
+                <strong id="kpi-total" class="kpi-value tabular">0</strong>
+                <span id="kpi-sub-total" class="kpi-hint">All accessible orders</span>
+              </button>
+
+              <button type="button" class="kpi-card kpi-active" data-jump-status="Active">
+                <div class="kpi-top">
+                  <span id="kpi-label-active" class="kpi-label">Confirmed Orders</span>
+                  <span class="kpi-icon kpi-icon-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                      <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                  </span>
+                </div>
+                <strong id="kpi-active" class="kpi-value tabular">0</strong>
+                <span class="kpi-hint">Confirmed &amp; processing</span>
+              </button>
+
+              <button type="button" class="kpi-card kpi-pending" data-jump-status="Pending">
+                <div class="kpi-top">
+                  <span id="kpi-label-pending" class="kpi-label">Pending Orders</span>
+                  <span class="kpi-icon kpi-icon-amber" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <polyline points="12 7 12 12 15 14"></polyline>
+                    </svg>
+                  </span>
+                </div>
+                <strong id="kpi-pending" class="kpi-value tabular">0</strong>
+                <span class="kpi-hint">Awaiting review</span>
+              </button>
+
+              <button type="button" class="kpi-card kpi-suspended" data-jump-status="Suspended">
+                <div class="kpi-top">
+                  <span id="kpi-label-suspended" class="kpi-label">Orders On Hold</span>
+                  <span class="kpi-icon kpi-icon-red" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <line x1="10" y1="9" x2="10" y2="15"></line>
+                      <line x1="14" y1="9" x2="14" y2="15"></line>
+                    </svg>
+                  </span>
+                </div>
+                <strong id="kpi-suspended" class="kpi-value tabular">0</strong>
+                <span class="kpi-hint">Paused or cancelled</span>
+              </button>
+            </div>
+
+            <div class="dashboard-asymmetric">
+              <!-- MAIN COLUMN: Recent Orders -->
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Recent Orders</h3>
+                    <p id="recent-sub" class="card-sub">Latest submitted and updated order requests.</p>
+                  </div>
+                  <button id="btn-recent-view-all" type="button" class="btn btn-outline btn-sm">View all orders</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table responsive-table">
+                    <thead id="recent-thead">
+                      <tr>
+                        <th>Order ID</th>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th class="col-actions">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="recent-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- SECONDARY COLUMN: Status Distribution + Contextual Queue/Quick Panel -->
+              <div class="dashboard-side-stack">
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h3 id="bd-title">Order Status Overview</h3>
+                      <p class="card-sub">Live distribution from MongoDB.</p>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="dist-bar" aria-hidden="true">
+                      <span id="dist-seg-active" class="dist-seg dist-active"></span>
+                      <span id="dist-seg-pending" class="dist-seg dist-pending"></span>
+                      <span id="dist-seg-suspended" class="dist-seg dist-suspended"></span>
+                    </div>
+                    <div id="status-breakdown" class="breakdown-list">
+                      <div class="breakdown-row">
+                        <div class="breakdown-top">
+                          <span class="breakdown-label"><span class="status-dot dot-active" aria-hidden="true"></span>Confirmed</span>
+                          <span id="bd-active-meta" class="breakdown-meta tabular">0 (0%)</span>
+                        </div>
+                        <progress id="bd-active-meter" class="meter meter-active" max="100" value="0" aria-label="Confirmed orders share"></progress>
+                      </div>
+                      <div class="breakdown-row">
+                        <div class="breakdown-top">
+                          <span class="breakdown-label"><span class="status-dot dot-pending" aria-hidden="true"></span>Pending</span>
+                          <span id="bd-pending-meta" class="breakdown-meta tabular">0 (0%)</span>
+                        </div>
+                        <progress id="bd-pending-meter" class="meter meter-pending" max="100" value="0" aria-label="Pending orders share"></progress>
+                      </div>
+                      <div class="breakdown-row">
+                        <div class="breakdown-top">
+                          <span class="breakdown-label"><span class="status-dot dot-suspended" aria-hidden="true"></span>On Hold</span>
+                          <span id="bd-suspended-meta" class="breakdown-meta tabular">0 (0%)</span>
+                        </div>
+                        <progress id="bd-suspended-meter" class="meter meter-suspended" max="100" value="0" aria-label="On Hold orders share"></progress>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h3 id="dash-side-title">Account &amp; Quick Actions</h3>
+                      <p id="dash-side-sub" class="card-sub">Common tasks for your workspace.</p>
+                    </div>
+                    <button id="btn-dash-side-link" type="button" class="btn btn-ghost btn-sm">View all</button>
+                  </div>
+                  <div id="dash-side-body" class="card-body"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: ORDERS MANAGEMENT (All / Pending / Confirmed / On Hold) -->
+          <section id="view-orders" class="view-section hidden">
+            <div class="section-intro">
+              <div>
+                <h2 id="orders-view-title" class="section-title">My Orders</h2>
+                <p id="orders-view-sub" class="section-sub">Search, filter, sort, and inspect your submitted order requests.</p>
+              </div>
+              <button id="btn-orders-create" type="button" class="btn btn-primary btn-sm">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Create New Order</span>
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="filter-bar">
+                <div class="filter-top-row">
+                  <div class="status-chips" role="group" aria-label="Filter by status">
+                    <button type="button" class="chip active" data-chip-status="">
+                      <span>All</span>
+                      <span id="chip-count-all" class="chip-count tabular">0</span>
+                    </button>
+                    <button type="button" class="chip" data-chip-status="Pending">
+                      <span>Pending</span>
+                      <span id="chip-count-pending" class="chip-count tabular">0</span>
+                    </button>
+                    <button type="button" class="chip" data-chip-status="Active">
+                      <span>Confirmed</span>
+                      <span id="chip-count-active" class="chip-count tabular">0</span>
+                    </button>
+                    <button type="button" class="chip" data-chip-status="Suspended">
+                      <span>On Hold</span>
+                      <span id="chip-count-suspended" class="chip-count tabular">0</span>
+                    </button>
+                  </div>
+                  <div class="filter-actions-right">
+                    <button id="btn-clear-filters" type="button" class="btn btn-ghost btn-sm hidden">Clear filters</button>
+                    <button id="btn-orders-refresh" type="button" class="btn btn-outline btn-sm">Refresh</button>
+                  </div>
+                </div>
+
+                <div class="filter-bottom-row">
+                  <div class="search-wrap">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7.5"></circle>
+                      <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+                    </svg>
+                    <input id="orders-search" type="search" placeholder="Search Order ID, name, email, phone, company, or product..." aria-label="Filter orders by keyword">
+                  </div>
+
+                  <div class="toolbar-controls">
+                    <select id="orders-date-filter" aria-label="Filter by date range">
+                      <option value="">All dates</option>
+                      <option value="today">Today</option>
+                      <option value="7d">Last 7 days</option>
+                      <option value="30d">Last 30 days</option>
+                    </select>
+                    <select id="orders-sort-select" aria-label="Sort orders">
+                      <option value="newest">Newest first</option>
+                      <option value="oldest">Oldest first</option>
+                      <option value="code_asc">Order ID (A&ndash;Z)</option>
+                      <option value="code_desc">Order ID (Z&ndash;A)</option>
+                      <option value="name_asc">Customer (A&ndash;Z)</option>
+                      <option value="name_desc">Customer (Z&ndash;A)</option>
+                      <option value="updated">Recently updated</option>
+                    </select>
+                    <select id="orders-limit-select" aria-label="Rows per page">
+                      <option value="10" selected>10 / page</option>
+                      <option value="20">20 / page</option>
+                      <option value="50">50 / page</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table responsive-table">
+                  <thead id="orders-thead"></thead>
+                  <tbody id="orders-tbody"></tbody>
+                </table>
+              </div>
+
+              <div class="pagination-bar">
+                <span id="pagination-summary" class="pagination-summary tabular">0 orders</span>
+                <div class="pagination-controls">
+                  <button id="btn-prev" type="button" class="btn btn-outline btn-sm" disabled>Previous</button>
+                  <span id="pagination-page" class="pagination-page tabular">Page 1 of 1</span>
+                  <button id="btn-next" type="button" class="btn btn-outline btn-sm" disabled>Next</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: FULL-PAGE ORDER DETAILS -->
+          <section id="view-order-detail" class="view-section hidden">
+            <div class="detail-topbar">
+              <button id="btn-detail-back" type="button" class="btn btn-outline btn-sm">&larr; Back to Orders</button>
+            </div>
+
+            <div id="detail-loading" class="card detail-loading hidden">
+              <div class="skeleton-bar skeleton-title"></div>
+              <div class="skeleton-bar"></div>
+              <div class="skeleton-bar skeleton-short"></div>
+            </div>
+
+            <div id="detail-error" class="card hidden">
+              <div class="card-body empty-state">
+                <strong>Unable to load order details</strong>
+                <p id="detail-error-msg">The requested order could not be loaded.</p>
+                <button id="btn-detail-retry" type="button" class="btn btn-outline btn-sm">Retry</button>
+              </div>
+            </div>
+
+            <div id="detail-content" class="detail-page hidden">
+              <div class="card detail-hero-card">
+                <div class="detail-hero-left">
+                  <div class="detail-hero-title-row">
+                    <h2 id="detail-code-heading" class="detail-order-code">&mdash;</h2>
+                    <span id="detail-status-pill" class="status-pill pill-pending">Pending</span>
+                  </div>
+                  <p id="detail-hero-meta" class="detail-hero-meta">&mdash;</p>
+                </div>
+                <div class="detail-hero-actions">
+                  <button id="btn-detail-edit" type="button" class="btn btn-primary btn-sm">Edit Order</button>
+                  <button id="btn-detail-delete" type="button" class="btn btn-danger-outline btn-sm hidden">Delete Order</button>
+                </div>
+              </div>
+
+              <div class="detail-grid">
+                <div class="detail-col">
+                  <div class="card">
+                    <div class="card-head">
+                      <div>
+                        <h3>Product Information</h3>
+                        <p class="card-sub">Requested item, quantity, and variant specification.</p>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <dl id="detail-product-dl" class="info-dl"></dl>
+                      <p id="detail-plain-notes" class="prose hidden"></p>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-head">
+                      <div>
+                        <h3>Delivery Address</h3>
+                        <p class="card-sub">Shipping destination supplied with this order.</p>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <p id="detail-address-text" class="prose">&mdash;</p>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-head">
+                      <div>
+                        <h3>Additional Notes</h3>
+                        <p class="card-sub">Packaging, timing, or special fulfillment instructions.</p>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <p id="detail-extra-note-text" class="prose">&mdash;</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="detail-col">
+                  <div class="card">
+                    <div class="card-head">
+                      <div>
+                        <h3>Customer Information</h3>
+                        <p class="card-sub">Buyer contact details linked to this request.</p>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <dl id="detail-customer-dl" class="info-dl"></dl>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-head">
+                      <div>
+                        <h3>Order Timeline</h3>
+                        <p class="card-sub">Audit timestamps persisted in MongoDB.</p>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <dl id="detail-meta-dl" class="info-dl"></dl>
+                    </div>
+                  </div>
+
+                  <div id="detail-admin-actions" class="card admin-status-card hidden">
+                    <div class="card-head">
+                      <div>
+                        <h3>Status Controls</h3>
+                        <p class="card-sub">Administrator workflow actions.</p>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <div class="status-action-col">
+                        <button id="btn-detail-confirm" type="button" class="btn btn-success btn-block">Confirm Order</button>
+                        <button id="btn-detail-hold" type="button" class="btn btn-danger-outline btn-block">Put On Hold</button>
+                        <button id="btn-detail-pending" type="button" class="btn btn-outline btn-block">Mark Pending</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="detail-customer-status-note" class="card hidden">
+                    <div class="card-body">
+                      <p class="prose-muted">Order IDs are immutable after creation. Status transitions (Confirmed / On Hold) are managed by the Store Administrator.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: CUSTOMER ORDERS GROUPED (Admin only) -->
+          <section id="view-customers" class="view-section hidden">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Orders Grouped by Customer Account</h3>
+                  <p id="customers-group-sub" class="card-sub">Aggregated live from MongoDB order records.</p>
+                </div>
+                <button id="btn-customers-refresh" type="button" class="btn btn-outline btn-sm">Refresh</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table responsive-table">
+                  <thead>
+                    <tr>
+                      <th>Customer Account</th>
+                      <th>Email</th>
+                      <th>Total Orders</th>
+                      <th>Pending</th>
+                      <th>Confirmed</th>
+                      <th>On Hold</th>
+                      <th>Latest Order</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="customers-group-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: ACCOUNT / PROFILE (Customer) -->
+          <section id="view-profile" class="view-section hidden">
+            <div class="profile-grid">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Account Profile</h3>
+                    <p class="card-sub">Live profile verified from GET /api/auth/me.</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="profile-hero">
+                    <div id="profile-avatar" class="avatar avatar-lg">CV</div>
+                    <div>
+                      <h4 id="profile-name">&mdash;</h4>
+                      <p id="profile-email">&mdash;</p>
+                      <span id="profile-role-badge" class="status-pill pill-info">Customer</span>
+                    </div>
+                  </div>
+                  <dl id="profile-dl" class="info-dl"></dl>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Your Order Summary</h3>
+                    <p class="card-sub">Counts scoped strictly to your account.</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <dl id="profile-stats-dl" class="info-dl"></dl>
+                  <div class="info-note">
+                    Order IDs remain immutable after creation. Status transitions (Confirmed / On Hold) are managed by the authorized administrator.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: HELP & SUPPORT (Customer) -->
+          <section id="view-support" class="view-section hidden">
+            <div class="support-grid">
+              <div class="card">
+                <div class="card-head">
+                  <h3>How Order IDs Work</h3>
+                </div>
+                <div class="card-body">
+                  <p class="prose">Leave the <strong>Order ID</strong> field blank when placing a new order and CustVault automatically assigns the next sequential code (for example, <code>ORD-101</code>, <code>ORD-102</code>). Order IDs cannot be modified after creation so references stay reliable.</p>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h3>Order Status Guide</h3>
+                </div>
+                <div class="card-body support-status-list">
+                  <div class="support-status-row">
+                    <span class="status-pill pill-pending">Pending</span>
+                    <span>New request awaiting administrator review.</span>
+                  </div>
+                  <div class="support-status-row">
+                    <span class="status-pill pill-active">Confirmed</span>
+                    <span>Approved and actively processing.</span>
+                  </div>
+                  <div class="support-status-row">
+                    <span class="status-pill pill-suspended">On Hold</span>
+                    <span>Temporarily paused or cancelled by the administrator.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h3>Editing &amp; Data Isolation</h3>
+                </div>
+                <div class="card-body">
+                  <p class="prose">You can edit buyer contact details, delivery address, product, quantity, and notes on orders linked to your account. Multiple orders can share the same buyer email address. Other customer accounts cannot view or modify your records.</p>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h3>Requesting Status Changes</h3>
+                </div>
+                <div class="card-body">
+                  <p class="prose">To confirm, pause, or permanently delete an order, share its <strong>Order ID</strong> (for example, <code>ORD-101</code>) with the Store Administrator. Status changes and permanent deletion are restricted to the single administrator account.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: ADMIN SETTINGS (Admin only) -->
+          <section id="view-settings" class="view-section hidden">
+            <div class="profile-grid">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Administrator Account</h3>
+                    <p class="card-sub">Singleton admin verified via GET /api/auth/me.</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <dl id="admin-profile-dl" class="info-dl"></dl>
+                  <div class="info-note">
+                    Exactly one administrator account is permitted across CustVault. Multiple active login sessions belonging to this administrator are supported via stateless HS256 JWT tokens.
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Service Health</h3>
+                    <p class="card-sub">Live check against GET /api/health.</p>
+                  </div>
+                  <button id="btn-check-health" type="button" class="btn btn-outline btn-sm">Re-check</button>
+                </div>
+                <div class="card-body">
+                  <dl id="health-dl" class="info-dl"></dl>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Display Preferences</h3>
+                    <p class="card-sub">Saved locally in this browser.</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="field">
+                    <label for="pref-page-size">Default Rows Per Page</label>
+                    <select id="pref-page-size">
+                      <option value="10">10 orders per page</option>
+                      <option value="20">20 orders per page</option>
+                      <option value="50">50 orders per page</option>
+                    </select>
+                    <span class="field-hint">Applies immediately when browsing All Orders.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Database Snapshot</h3>
+                    <p class="card-sub">Live order totals from MongoDB.</p>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <dl id="settings-stats-dl" class="info-dl"></dl>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
   </div>
 
-  <!-- SLIDE-OVER DRAWER: CREATE / EDIT ORDER -->
-  <div id="drawer-form" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-form-title">
-    <div class="drawer-panel">
-      <div class="drawer-header">
-        <h2 id="drawer-form-title">New Order Request</h2>
-        <button id="btn-close-form" type="button" class="icon-btn" aria-label="Close drawer">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+  <!-- MODAL: CREATE / EDIT ORDER (3-Section Enterprise Form) -->
+  <div id="modal-order" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-order-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-order-title">Create New Order</h2>
+          <p id="modal-order-sub" class="modal-sub">Complete the three sections below to submit an order request.</p>
+        </div>
+        <button id="btn-close-form" type="button" class="icon-btn" aria-label="Close order form">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="6" y1="6" x2="18" y2="18"></line>
             <line x1="18" y1="6" x2="6" y2="18"></line>
           </svg>
         </button>
       </div>
 
-      <form id="form-order" class="drawer-body form-stack" novalidate>
-        <div id="form-alert" class="inline-alert hidden" role="alert"></div>
+      <form id="form-order" class="modal-form" novalidate>
+        <div class="modal-form-body">
+          <div id="form-alert" class="alert hidden" role="alert"></div>
 
-        <div class="field">
-          <label for="f-code">Order ID</label>
-          <input id="f-code" name="customerCode" type="text" placeholder="Auto-generated (e.g., ORD-101)" maxlength="24">
-          <span id="f-code-hint" class="field-hint">Leave blank to auto-assign the next ORD-XXX number.</span>
-        </div>
+          <!-- SECTION 01 — CUSTOMER INFORMATION -->
+          <section class="form-section" aria-labelledby="sec-01-title">
+            <div class="form-section-head">
+              <span class="section-num">Section 01</span>
+              <h3 id="sec-01-title">Customer Information</h3>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="f-fullname">Full Name <span class="req" aria-hidden="true">*</span></label>
+                <input id="f-fullname" name="fullName" type="text" placeholder="Arjun Mehta" minlength="2" maxlength="100" required>
+                <span id="err-f-fullname" class="field-error hidden"></span>
+              </div>
+              <div class="field">
+                <label for="f-email">Email Address <span class="req" aria-hidden="true">*</span></label>
+                <input id="f-email" name="email" type="email" placeholder="arjun@company.com" required>
+                <span id="err-f-email" class="field-error hidden"></span>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="f-phone">Phone Number <span class="req" aria-hidden="true">*</span></label>
+                <input id="f-phone" name="phone" type="text" placeholder="+91 98765 43210" required>
+                <span id="err-f-phone" class="field-error hidden"></span>
+              </div>
+              <div class="field">
+                <label for="f-company">Company Name</label>
+                <input id="f-company" name="company" type="text" placeholder="Individual" maxlength="100">
+              </div>
+            </div>
+          </section>
 
-        <div class="form-row">
-          <div class="field">
-            <label for="f-fullname">Buyer Full Name</label>
-            <input id="f-fullname" name="fullName" type="text" placeholder="Arjun Mehta" minlength="2" maxlength="100" required>
-          </div>
-          <div class="field">
-            <label for="f-phone">Buyer Phone</label>
-            <input id="f-phone" name="phone" type="text" placeholder="+91 98765 43210" required>
-          </div>
-        </div>
+          <!-- SECTION 02 — ORDER INFORMATION -->
+          <section class="form-section" aria-labelledby="sec-02-title">
+            <div class="form-section-head">
+              <span class="section-num">Section 02</span>
+              <h3 id="sec-02-title">Order Information</h3>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="f-product">Product Name</label>
+                <input id="f-product" type="text" placeholder="Wireless Mechanical Keyboard">
+              </div>
+              <div class="field">
+                <label for="f-qty">Quantity</label>
+                <input id="f-qty" type="number" min="1" step="1" placeholder="2">
+                <span id="err-f-qty" class="field-error hidden"></span>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="f-size">Size / Variant</label>
+                <input id="f-size" type="text" placeholder="Compact 75% / Slate Gray">
+              </div>
+              <div class="field">
+                <label for="f-code">Order ID</label>
+                <input id="f-code" name="customerCode" type="text" placeholder="Auto-generated (ORD-XXX)" maxlength="24">
+                <span id="f-code-hint" class="field-hint">Leave blank to auto-generate the next ORD-XXX ID.</span>
+                <span id="err-f-code" class="field-error hidden"></span>
+              </div>
+            </div>
+          </section>
 
-        <div class="field">
-          <label for="f-email">Buyer Email</label>
-          <input id="f-email" name="email" type="email" placeholder="arjun@example.com" required>
-          <span class="field-hint">The same buyer email can be used across multiple orders.</span>
-        </div>
-
-        <div class="field">
-          <label for="f-company">Shop / Business Name</label>
-          <input id="f-company" name="company" type="text" placeholder="Individual" maxlength="100">
-          <span class="field-hint">Leave as Individual for personal orders.</span>
-        </div>
-
-        <fieldset class="details-fieldset" aria-labelledby="order-details-legend">
-          <div class="label-between">
-            <span id="order-details-legend" class="fieldset-title">Order Details</span>
-            <span id="f-notes-counter" class="field-hint tabular">0 / 500</span>
-          </div>
-
-          <div class="field">
-            <label for="f-product">Product Name</label>
-            <input id="f-product" type="text" placeholder="Cotton Kurta Set">
-          </div>
-
-          <div class="form-row">
-            <div class="field">
-              <label for="f-qty">Quantity</label>
-              <input id="f-qty" type="number" min="1" step="1" placeholder="2">
+          <!-- SECTION 03 — DELIVERY INFORMATION -->
+          <section class="form-section" aria-labelledby="sec-03-title">
+            <div class="form-section-head label-between">
+              <div class="form-section-head-left">
+                <span class="section-num">Section 03</span>
+                <h3 id="sec-03-title">Delivery Information</h3>
+              </div>
+              <span id="f-notes-counter" class="field-hint tabular">0 / 500</span>
             </div>
             <div class="field">
-              <label for="f-size">Size / Variant</label>
-              <input id="f-size" type="text" placeholder="Medium / Navy">
+              <label for="f-address">Delivery Address</label>
+              <textarea id="f-address" rows="2" placeholder="42 MG Road, Indiranagar, Bengaluru 560038"></textarea>
+            </div>
+            <div class="field">
+              <label for="f-extra-note">Additional Notes</label>
+              <textarea id="f-extra-note" rows="2" placeholder="Delivery slot preference or packaging instructions..."></textarea>
+              <span id="err-f-notes" class="field-error hidden"></span>
+            </div>
+          </section>
+
+          <!-- Role-aware Status Field -->
+          <div id="f-status-admin-wrap" class="field hidden">
+            <label for="f-status">Order Status</label>
+            <select id="f-status" name="accountStatus">
+              <option value="Pending">Pending (New Order)</option>
+              <option value="Active">Confirmed (Active / Processing)</option>
+              <option value="Suspended">On Hold (Paused / Cancelled)</option>
+            </select>
+          </div>
+
+          <div id="f-status-customer-wrap" class="status-readonly">
+            <span class="status-readonly-label">Order Status</span>
+            <div id="f-status-customer-create" class="field-hint">
+              New orders start as Pending until reviewed by the Store Administrator.
+            </div>
+            <div id="f-status-customer-edit" class="status-readonly-row hidden">
+              <span id="f-status-badge" class="status-pill pill-pending">Pending</span>
+              <span class="field-hint">Only the Store Administrator can change order status.</span>
             </div>
           </div>
-
-          <div class="field">
-            <label for="f-address">Delivery Address</label>
-            <textarea id="f-address" rows="2" placeholder="42 MG Road, Indiranagar, Bengaluru 560038"></textarea>
-          </div>
-
-          <div class="field">
-            <label for="f-extra-note">Extra Note</label>
-            <textarea id="f-extra-note" rows="2" placeholder="Gift wrap, delivery slot preference, or legacy notes..."></textarea>
-          </div>
-        </fieldset>
-
-        <div id="f-status-admin-wrap" class="field hidden">
-          <label for="f-status">Order Status</label>
-          <select id="f-status" name="accountStatus">
-            <option value="Pending">Pending (New Order)</option>
-            <option value="Active">Confirmed (Active / Processing)</option>
-            <option value="Suspended">On Hold (On Hold / Cancelled)</option>
-          </select>
         </div>
 
-        <div id="f-status-customer-wrap" class="status-readonly">
-          <span class="status-readonly-label">Order Status</span>
-          <div id="f-status-customer-create" class="field-hint">
-            New orders start as Pending until confirmed by the admin.
-          </div>
-          <div id="f-status-customer-edit" class="status-readonly-row hidden">
-            <span id="f-status-badge" class="status-pill pill-pending">Pending</span>
-            <span class="field-hint">Only the admin can update order status.</span>
-          </div>
-        </div>
-
-        <div class="drawer-footer">
-          <button id="btn-cancel-form" type="button" class="btn btn-secondary">Cancel</button>
+        <div class="modal-footer modal-footer-sticky">
+          <button id="btn-cancel-form" type="button" class="btn btn-outline">Cancel</button>
           <button id="btn-submit-form" type="submit" class="btn btn-primary">Create Order</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- DETAIL MODAL: VIEW ORDER -->
-  <div id="modal-detail" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="detail-code-heading">
-    <div class="modal-card modal-detail">
-      <div class="modal-header">
-        <div class="detail-heading-row">
-          <h2 id="detail-code-heading" class="sub-id-pill">—</h2>
-          <span id="detail-status-pill" class="status-pill pill-pending">Pending</span>
-        </div>
-        <button id="btn-close-detail" type="button" class="icon-btn" aria-label="Close details">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <dl id="detail-buyer-grid" class="detail-grid"></dl>
-        <div class="detail-notes-block">
-          <span class="detail-block-title">Order Details &amp; Delivery</span>
-          <div id="detail-order-items"></div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button id="btn-detail-delete" type="button" class="btn btn-danger-outline hidden">Delete</button>
-        <div class="modal-footer-right">
-          <button id="btn-detail-close" type="button" class="btn btn-secondary">Close</button>
-          <button id="btn-detail-edit" type="button" class="btn btn-primary">Edit</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- DELETE CONFIRMATION MODAL (ADMIN ONLY) -->
+  <!-- CONFIRM DELETE MODAL (Admin Only) -->
   <div id="modal-delete" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-heading">
-    <div class="modal-card modal-delete">
+    <div class="modal-card">
       <div class="modal-header">
         <h2 id="delete-heading">Delete order permanently?</h2>
         <button id="btn-close-delete" type="button" class="icon-btn" aria-label="Cancel delete">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="6" y1="6" x2="18" y2="18"></line>
             <line x1="18" y1="6" x2="6" y2="18"></line>
           </svg>
         </button>
       </div>
       <div class="modal-body">
-        <p id="delete-body-text" class="delete-body-text"></p>
+        <p id="delete-body-text" class="delete-body"></p>
       </div>
       <div class="modal-footer">
-        <button id="btn-cancel-delete" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="btn-cancel-delete" type="button" class="btn btn-outline">Cancel</button>
         <button id="btn-confirm-delete" type="button" class="btn btn-danger">Delete Order</button>
       </div>
     </div>
   </div>
 
-  <!-- TOAST STACK (TOP-RIGHT) -->
+  <!-- TOAST STACK -->
   <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

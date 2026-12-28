@@ -15,6 +15,18 @@ const errorHandler = require('./middleware/errorMiddleware');
 connectDB();
 
 const app = express();
+app.disable('x-powered-by');
+
+const rawAllowedOrigin = process.env.ALLOWED_ORIGIN;
+const corsOrigin = rawAllowedOrigin
+  ? rawAllowedOrigin.includes(',')
+    ? rawAllowedOrigin.split(',').map((o) => o.trim()).filter(Boolean)
+    : rawAllowedOrigin.trim()
+  : '*';
+
+if (!rawAllowedOrigin && process.env.NODE_ENV === 'production') {
+  console.warn('[Security Warning] ALLOWED_ORIGIN is not set; defaulting CORS origin to "*".');
+}
 
 app.use(
   helmet({
@@ -36,7 +48,7 @@ app.use(
     },
   })
 );
-app.use(cors({ origin: process.env.ALLOWED_ORIGIN || '*' }));
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '10kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 

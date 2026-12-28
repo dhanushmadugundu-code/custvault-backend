@@ -1,14 +1,35 @@
-// Member 3: Authentication controller for customer signup, dual-portal login, and profile check.
-// Forces role='customer' on signup, hashes with bcryptjs, and supports local demo 'admin' alias.
+// Member 3: Separated authentication controller for 'users' (customers) and 'admins' (singleton).
+// Customer login never queries admins; admin login never queries users; signup always creates customers.
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Admin = require('../models/Admin');
 
 const emailRegex = /^\S+@\S+\.\S+$/;
+let cachedDummyHashPromise = null;
 
-const generateToken = (user) => {
+function getDummyHash() {
+  if (!cachedDummyHashPromise) {
+    const saltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10) || 12;
+    cachedDummyHashPromise = bcrypt.hash('custvault-timing-placeholder', saltRounds);
+  }
+  return cachedDummyHashPromise;
+}
+
+const generateCustomerToken = (user) => {
   return jwt.sign(
-    { userId: user._id, role: user.role },
+    { userId: user._id, role: 'customer' },
+    process.env.JWT_SECRET,
+    {
+      algorithm: 'HS256',
+      expiresIn: process.env.JWT_EXPIRES_IN || '1d',
+    }
+  );
+};
+
+const generateAdminToken = (admin) => {
+  return jwt.sign(
+    { userId: admin._id, role: 'admin', slot: admin.slot },
     process.env.JWT_SECRET,
     {
       algorithm: 'HS256',
@@ -19,7 +40,8 @@ const generateToken = (user) => {
 
 const registerUser = async (req, res, next) => {
   try {
-    const { fullName, email, password } = req.body || {};
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const { fullName, email, password } = body;
 
     if (
       typeof fullName !== 'string' ||
@@ -35,8 +57,16 @@ const registerUser = async (req, res, next) => {
       });
     }
 
+    const trimmedName = fullName.trim();
+    if (trimmedName.length < 2 || trimmedName.length > 80) {
+      return res.status(400).json({
+        success: false,
+        message: 'Full name must be between 2 and 80 characters long.',
+      });
+    }
+
     const normalizedEmail = String(email).trim().toLowerCase();
-    if (!emailRegex.test(normalizedEmail)) {
+    if (normalizedEmail.length > 254 || !emailRegex.test(normalizedEmail)) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a valid email address.',
@@ -50,8 +80,11 @@ const registerUser = async (req, res, next) => {
       });
     }
 
-    const existingUser = await User.findOne({ email: normalizedEmail });
-    if (existingUser) {
+    const [existingUser, existingAdminEmail] = await Promise.all([
+      User.findOne({ email: normalizedEmail }).select('_id'),
+      Admin.findOne({ email: normalizedEmail }).select('_id'),
+    ]);
+    if (existingUser || existingAdminEmail) {
       return res.status(409).json({
         success: false,
         message: 'An account with this email already exists.',
@@ -62,15 +95,15 @@ const registerUser = async (req, res, next) => {
     const salt = await bcrypt.genSalt(saltRounds);
     const passwordHash = await bcrypt.hash(password, salt);
 
-    // Single-admin enforcement: ignore any role field in req.body on public registration.
+    // Public registration strictly creates a customer account inside 'users'.
     const user = await User.create({
-      fullName: fullName.trim(),
+      fullName: trimmedName,
       email: normalizedEmail,
       passwordHash,
       role: 'customer',
     });
 
-    const token = generateToken(user);
+    const token = generateCustomerToken(user);
 
     return res.status(201).json({
       success: true,
@@ -80,7 +113,7 @@ const registerUser = async (req, res, next) => {
         id: user._id,
         fullName: user.fullName,
         email: user.email,
-        role: user.role,
+        role: 'customer',
       },
     });
   } catch (error) {
@@ -88,9 +121,10 @@ const registerUser = async (req, res, next) => {
   }
 };
 
-const loginUser = async (req, res, next) => {
+const loginAdmin = async (req, res, next) => {
   try {
-    const { email, identifier, password, portal } = req.body || {};
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const { email, identifier, password } = body;
     const rawLogin =
       typeof identifier === 'string' && identifier.trim() ? identifier : email;
 
@@ -102,22 +136,97 @@ const loginUser = async (req, res, next) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: 'Email or username and password are required.',
+        message: 'Admin email or username and password are required.',
       });
     }
 
     let normalizedEmail = String(rawLogin).trim().toLowerCase();
 
-    // Local demo shorthand: map 'admin' to configured admin email only outside production.
-    if (normalizedEmail === 'admin' && process.env.NODE_ENV !== 'production') {
-      normalizedEmail = (process.env.DEFAULT_ADMIN_EMAIL || 'admin@custvault.com')
-        .trim()
-        .toLowerCase();
+    // Map 'admin' alias only when ADMIN_EMAIL (or DEFAULT_ADMIN_EMAIL) is explicitly set in env.
+    const configuredAdminEmail = (process.env.ADMIN_EMAIL || process.env.DEFAULT_ADMIN_EMAIL || '')
+      .trim()
+      .toLowerCase();
+    if (normalizedEmail === 'admin' && configuredAdminEmail) {
+      normalizedEmail = configuredAdminEmail;
     }
 
+    // Strictly query the dedicated 'admins' collection — never 'users'.
+    const admin = await Admin.findOne({ email: normalizedEmail, slot: 'primary' }).select(
+      '+passwordHash'
+    );
+
+    if (!admin) {
+      await bcrypt.compare(password, await getDummyHash());
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials.',
+      });
+    }
+
+    const isMatch = await bcrypt.compare(password, admin.passwordHash);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials.',
+      });
+    }
+
+    const token = generateAdminToken(admin);
+
+    return res.status(200).json({
+      success: true,
+      token,
+      user: {
+        id: admin._id,
+        fullName: admin.fullName,
+        email: admin.email,
+        role: 'admin',
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const loginUser = async (req, res, next) => {
+  try {
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const { email, identifier, password, portal } = body;
+
+    if (portal !== undefined && portal !== 'customer' && portal !== 'admin') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid login portal.',
+      });
+    }
+
+    // Route portal === 'admin' strictly to the dedicated 'admins' collection authenticator.
+    if (portal === 'admin') {
+      return loginAdmin(req, res, next);
+    }
+
+    const rawLogin =
+      typeof identifier === 'string' && identifier.trim() ? identifier : email;
+
+    if (
+      typeof rawLogin !== 'string' ||
+      !rawLogin.trim() ||
+      typeof password !== 'string' ||
+      !password
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required.',
+      });
+    }
+
+    const normalizedEmail = String(rawLogin).trim().toLowerCase();
+
+    // Strictly query 'users' — never authenticate an admin through customer login.
     const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
 
-    if (!user) {
+    if (!user || user.role !== 'customer') {
+      await bcrypt.compare(password, await getDummyHash());
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials.',
@@ -132,14 +241,7 @@ const loginUser = async (req, res, next) => {
       });
     }
 
-    if (portal === 'admin' && user.role !== 'admin') {
-      return res.status(403).json({
-        success: false,
-        message: 'This portal is for the Store Admin only. Please use Customer Sign In.',
-      });
-    }
-
-    const token = generateToken(user);
+    const token = generateCustomerToken(user);
 
     return res.status(200).json({
       success: true,
@@ -148,7 +250,7 @@ const loginUser = async (req, res, next) => {
         id: user._id,
         fullName: user.fullName,
         email: user.email,
-        role: user.role,
+        role: 'customer',
       },
     });
   } catch (error) {
@@ -173,4 +275,4 @@ const getMe = async (req, res, next) => {
   }
 };
 
-module.exports = { registerUser, loginUser, getMe };
+module.exports = { registerUser, loginUser, loginAdmin, getMe };

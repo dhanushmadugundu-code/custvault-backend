@@ -1,5 +1,5 @@
-// Member 1: CLI script for MongoDB status, index repair, and single-admin seeding/reset.
-// Supports --status, --reset-default (with optional --yes), and safe interactive defaults.
+// Member 1: Idempotent provisioning script for the dedicated singleton 'admins' collection.
+// Migrates a single legacy admin safely preserving _id, repairs indexes, and never prints passwords.
 const dotenv = require('dotenv');
 dotenv.config();
 
@@ -7,10 +7,11 @@ const readline = require('readline');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
+const Admin = require('../models/Admin');
 const Customer = require('../models/Customer');
 
 const emailRegex = /^\S+@\S+\.\S+$/;
-const BCRYPT_ROUNDS = 12;
+const BCRYPT_ROUNDS = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10) || 12;
 
 function ask(question) {
   const rl = readline.createInterface({
@@ -50,281 +51,115 @@ function askHidden(question) {
   });
 }
 
-async function getCustomerEmailUniqueIndexes() {
-  try {
-    const indexes = await Customer.collection.indexes();
-    const stale = indexes.filter((idx) => {
-      const keys = Object.keys(idx.key || {});
-      return idx.unique && keys.length === 1 && idx.key.email === 1;
-    });
-    return { exists: true, indexes, stale };
-  } catch (err) {
-    if (err.code === 26 || err.code === 27) {
-      return { exists: false, indexes: [], stale: [] };
-    }
-    throw err;
-  }
+async function listCollectionNames() {
+  const cols = await mongoose.connection.db.listCollections({}, { nameOnly: true }).toArray();
+  return new Set(cols.map((c) => c.name));
 }
 
-async function getUserIndexesInfo() {
+async function getAdminSingletonIndexInfo() {
   try {
-    const indexes = await User.collection.indexes();
-    const hasSingleAdminIndex = indexes.some(
+    const indexes = await Admin.collection.indexes();
+    const hasSingletonSlotIndex = indexes.some(
       (idx) =>
-        idx.unique &&
+        idx.unique === true &&
         idx.key &&
-        idx.key.role === 1 &&
-        idx.partialFilterExpression &&
-        idx.partialFilterExpression.role === 'admin'
+        Object.keys(idx.key).length === 1 &&
+        idx.key.slot === 1
     );
-    return { exists: true, indexes, hasSingleAdminIndex };
+    return { exists: true, indexes, hasSingletonSlotIndex };
   } catch (err) {
     if (err.code === 26 || err.code === 27) {
-      return { exists: false, indexes: [], hasSingleAdminIndex: false };
+      return { exists: false, indexes: [], hasSingletonSlotIndex: false };
     }
     throw err;
   }
 }
 
 async function dropStaleCustomerEmailIndexes() {
-  const { exists, stale } = await getCustomerEmailUniqueIndexes();
-  if (!exists) {
-    console.log('  - Customers collection not initialized yet (no stale indexes to drop).');
-    return;
+  try {
+    const indexes = await Customer.collection.indexes();
+    const stale = indexes.filter((idx) => {
+      const keys = Object.keys(idx.key || {});
+      return idx.unique && keys.length === 1 && idx.key.email === 1;
+    });
+    for (const idx of stale) {
+      await Customer.collection.dropIndex(idx.name);
+      console.log(`  - Dropped stale unique index '${idx.name}' on customers.email.`);
+    }
+    if (!stale.length) {
+      console.log('  - No stale unique email index on customers.');
+    }
+  } catch (err) {
+    if (err.code === 26 || err.code === 27) {
+      console.log('  - Customers collection not initialized yet.');
+      return;
+    }
+    throw err;
   }
-  if (!stale.length) {
-    console.log('  - No stale unique email index found on customers.');
-    return;
-  }
-  for (const idx of stale) {
-    await Customer.collection.dropIndex(idx.name);
-    console.log(`  - Dropped stale unique index '${idx.name}' on customers.email.`);
+}
+
+async function dropLegacyUserRoleIndexIfSafe(legacyCount) {
+  if (legacyCount > 0) return;
+  try {
+    const indexes = await User.collection.indexes();
+    for (const idx of indexes) {
+      if (idx.key && Object.keys(idx.key).length === 1 && idx.key.role === 1) {
+        await User.collection.dropIndex(idx.name);
+        console.log(`  - Dropped obsolete index '${idx.name}' from users.role.`);
+      }
+    }
+  } catch (err) {
+    if (err.code !== 26 && err.code !== 27) {
+      console.warn(`  - Could not inspect legacy users.role index: ${err.message}`);
+    }
   }
 }
 
 async function printStatus() {
-  const [totalUsers, customerUsers, legacyStaffUsers, admins, totalOrders] = await Promise.all([
-    User.countDocuments(),
-    User.countDocuments({ role: 'customer' }),
-    User.countDocuments({ role: 'staff' }),
-    User.find({ role: 'admin' }).select('_id fullName email createdAt'),
-    Customer.countDocuments(),
+  const names = await listCollectionNames();
+  const hasUsers = names.has('users');
+  const hasCustomers = names.has('customers');
+  const hasAdmins = names.has('admins');
+
+  const [customerAccounts, legacyAdmins, adminDocs, totalOrders, adminOwnedOrders] = await Promise.all([
+    hasUsers ? User.collection.countDocuments({ role: { $ne: 'admin' } }) : 0,
+    hasUsers ? User.collection.find({ role: 'admin' }, { projection: { email: 1, fullName: 1 } }).toArray() : [],
+    hasAdmins ? Admin.find().select('_id fullName email slot createdAt') : [],
+    hasCustomers ? Customer.countDocuments() : 0,
+    hasCustomers ? Customer.countDocuments({ createdByModel: 'Admin' }) : 0,
   ]);
 
-  const custIdx = await getCustomerEmailUniqueIndexes();
-  const userIdx = await getUserIndexesInfo();
+  const idxInfo = hasAdmins ? await getAdminSingletonIndexInfo() : { hasSingletonSlotIndex: false };
 
   console.log('\n[CustVault Database Status]');
-  console.log(`  Users total:         ${totalUsers}`);
-  console.log(`  Customers:           ${customerUsers}`);
-  console.log(`  Admins:              ${admins.length}`);
-  console.log(`  Legacy 'staff' docs: ${legacyStaffUsers}`);
-  console.log(`  Orders (customers):  ${totalOrders}`);
+  console.log(`  Active DB:                 ${mongoose.connection.name}`);
+  console.log(`  users collection:          ${hasUsers ? 'PRESENT' : 'MISSING'}`);
+  console.log(`  customers collection:      ${hasCustomers ? 'PRESENT' : 'MISSING'}`);
+  console.log(`  Admins collection:         ${hasAdmins ? 'PRESENT' : 'MISSING'}`);
+  console.log(`  Customer login accounts:   ${customerAccounts}`);
+  console.log(`  Admin accounts:            ${adminDocs.length}`);
+  console.log(`  Legacy admins in users:    ${legacyAdmins.length}`);
+  console.log(`  Orders (customers):        ${totalOrders} (${adminOwnedOrders} linked to Admin model)`);
+  console.log(`  Single-admin index:        ${idxInfo.hasSingletonSlotIndex ? 'ACTIVE' : 'MISSING'}`);
+  console.log(`  Multiple admin accounts:   ${idxInfo.hasSingletonSlotIndex ? 'NOT ALLOWED' : 'CHECK REQUIRED'}`);
 
-  if (admins.length) {
-    console.log('\n  Admin account(s):');
-    for (const a of admins) {
-      console.log(`    - ${a.email} (${a.fullName}, id: ${a._id})`);
-    }
-  } else {
-    console.log('\n  Admin account(s):    none');
-  }
-
-  console.log('\n  Index status:');
-  console.log(
-    `    - users single-admin partial unique index: ${userIdx.hasSingleAdminIndex ? 'PRESENT' : 'MISSING'}`
-  );
-  console.log(
-    `    - customers stale unique email index:      ${custIdx.stale.length ? `STALE (${custIdx.stale.map((i) => i.name).join(', ')})` : 'CLEAN'}`
-  );
-}
-
-async function createAdminRecord({ fullName, email, password, isDefaultPassword }) {
-  const salt = await bcrypt.genSalt(BCRYPT_ROUNDS);
-  const passwordHash = await bcrypt.hash(password, salt);
-
-  await User.create({
-    fullName,
-    email,
-    passwordHash,
-    role: 'admin',
-  });
-
-  const pwLabel = isDefaultPassword
-    ? '(default: admin123)'
-    : '(from custom env/prompt)';
-  console.log(`\n[Created] Single Admin ready — Login ID: admin (or ${email}) | Password: ${pwLabel}`);
-}
-
-async function handleResetDefault(skipPrompt) {
-  const targetName = (process.env.ADMIN_NAME || process.env.ADMIN_FULL_NAME || 'Store Admin').trim();
-  const targetEmail = (process.env.ADMIN_EMAIL || 'admin@custvault.com').trim().toLowerCase();
-  const usingDefaultPassword = !process.env.ADMIN_PASSWORD;
-  const targetPassword = process.env.ADMIN_PASSWORD || 'admin123';
-
-  if (!emailRegex.test(targetEmail)) {
-    console.error(`[Error] Invalid target admin email: ${targetEmail}`);
-    process.exitCode = 1;
-    return;
-  }
-
-  if (targetPassword.length < 8) {
-    console.error('[Error] ADMIN_PASSWORD must be at least 8 characters long.');
-    process.exitCode = 1;
-    return;
-  }
-
-  const existingNonAdmin = await User.findOne({
-    email: targetEmail,
-    role: { $ne: 'admin' },
-  }).select('_id fullName role');
-
-  if (existingNonAdmin) {
-    console.error(
-      `[Error] Email '${targetEmail}' already belongs to a non-admin account (role: '${existingNonAdmin.role}', id: ${existingNonAdmin._id}). Aborting without modifying any account.`
-    );
-    process.exitCode = 1;
-    return;
-  }
-
-  const existingAdmins = await User.find({ role: 'admin' }).select('_id fullName email');
-  console.log('\n[Reset Default Admin]');
-  if (existingAdmins.length) {
-    console.log(`  Existing admin account(s) to be removed (${existingAdmins.length}):`);
-    for (const a of existingAdmins) {
-      console.log(`    - ${a.email} (${a.fullName}, id: ${a._id})`);
-    }
-  } else {
-    console.log('  No existing admin accounts found.');
-  }
-  console.log('  Customer accounts and order records will NOT be touched.');
-
-  if (!skipPrompt) {
-    if (!process.stdin.isTTY) {
-      console.error(
-        '\n[Aborted] Non-interactive shell detected. Re-run in an interactive terminal or pass --yes to confirm reset.'
-      );
-      process.exitCode = 1;
-      return;
-    }
-    const confirmation = await ask('\nType RESET to replace existing admin account(s) with the single default admin: ');
-    if (confirmation !== 'RESET') {
-      console.log('[Cancelled] No changes made.');
-      return;
+  if (adminDocs.length) {
+    console.log('\n  Administrator document(s) in "admins":');
+    for (const a of adminDocs) {
+      console.log(`    - ${a.email} (${a.fullName}, slot: ${a.slot}, id: ${a._id})`);
     }
   }
-
-  const deleteResult = await User.deleteMany({ role: 'admin' });
-  console.log(`\n  - Deleted ${deleteResult.deletedCount} existing admin account(s).`);
-
-  await dropStaleCustomerEmailIndexes();
-  await User.createIndexes();
-  console.log('  - Rebuilt users indexes (single-admin partial unique index active).');
-  await Customer.createIndexes();
-  console.log('  - Rebuilt customers indexes (non-unique email, unique customerCode).');
-
-  if (usingDefaultPassword) {
-    console.warn('  - [Demo Warning] Using default demo password for local evaluation only. Change before public deployment.');
-  }
-
-  await createAdminRecord({
-    fullName: targetName,
-    email: targetEmail,
-    password: targetPassword,
-    isDefaultPassword: usingDefaultPassword,
-  });
-}
-
-async function handleDefaultSeed() {
-  console.log('\n[1/2] Checking MongoDB indexes...');
-  await dropStaleCustomerEmailIndexes();
-  await Customer.createIndexes();
-  console.log('  - Verified customers indexes (unique customerCode, non-unique email, createdBy+accountStatus).');
-
-  const admins = await User.find({ role: 'admin' }).select('_id fullName email createdAt');
-  if (admins.length > 1) {
-    console.warn(`\n[Warning] Found ${admins.length} existing admin accounts (only 1 is permitted):`);
-    for (const a of admins) {
-      console.warn(`  - ${a.email} (${a.fullName}, id: ${a._id})`);
+  if (legacyAdmins.length) {
+    console.log('\n  Legacy admin record(s) still in "users":');
+    for (const la of legacyAdmins) {
+      console.log(`    - ${la.email} (${la.fullName}, id: ${la._id})`);
     }
-    console.warn('\nTo replace them safely with the single default admin without touching customers/orders, run:');
-    console.warn('  npm run seed:admin -- --reset-default');
-    process.exitCode = 1;
-    return;
   }
-
-  await User.createIndexes();
-  console.log('  - Verified users indexes (unique email, single-admin partial unique index).');
-
-  console.log('\n[2/2] Checking single admin account...');
-  if (admins.length === 1) {
-    console.log(`  - Single admin account already exists: ${admins[0].email} (${admins[0].fullName}).`);
-    console.log('\n[Done] Database indexes and single-admin constraint are healthy.');
-    return;
-  }
-
-  let fullName = (process.env.ADMIN_NAME || process.env.ADMIN_FULL_NAME || '').trim();
-  let email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-  let password = process.env.ADMIN_PASSWORD || '';
-  let isDefaultPassword = false;
-
-  if ((!email || !password) && process.stdin.isTTY) {
-    console.log('  - No admin found yet. Press Enter to accept local demo defaults (admin@custvault.com / admin123).');
-    if (!fullName) {
-      fullName = (await ask('  Admin Full Name (default: Store Admin): ')) || 'Store Admin';
-    }
-    if (!email) {
-      email = ((await ask('  Admin Email (default: admin@custvault.com): ')) || 'admin@custvault.com').toLowerCase();
-    }
-    if (!password) {
-      const pwInput = await askHidden('  Admin Password (min 8 chars, blank = admin123): ');
-      if (!pwInput) {
-        password = 'admin123';
-        isDefaultPassword = true;
-      } else {
-        password = pwInput;
-      }
-    }
-  } else if (!email && !password) {
-    fullName = fullName || 'Store Admin';
-    email = 'admin@custvault.com';
-    password = 'admin123';
-    isDefaultPassword = true;
-  }
-
-  if (!fullName) fullName = 'Store Admin';
-  if (!emailRegex.test(email)) {
-    console.error('  - Invalid admin email format.');
-    process.exitCode = 1;
-    return;
-  }
-  if (password.length < 8) {
-    console.error('  - Admin password must be at least 8 characters long.');
-    process.exitCode = 1;
-    return;
-  }
-
-  const existingByEmail = await User.findOne({ email }).select('_id fullName role');
-  if (existingByEmail) {
-    console.error(
-      `  - Account '${email}' already exists with role '${existingByEmail.role}'. Choose another email or run --reset-default with a different ADMIN_EMAIL.`
-    );
-    process.exitCode = 1;
-    return;
-  }
-
-  if (isDefaultPassword) {
-    console.warn('  - [Demo Warning] Using default demo password for local evaluation only. Change before public deployment.');
-  }
-
-  await createAdminRecord({ fullName, email, password, isDefaultPassword });
 }
 
 async function run() {
   const args = new Set(process.argv.slice(2));
   const statusOnly = args.has('--status');
-  const resetDefault = args.has('--reset-default');
-  const skipPrompt = args.has('--yes');
 
   if (!process.env.MONGO_URI) {
     console.error('[Error] MONGO_URI is not defined in .env.');
@@ -343,11 +178,170 @@ async function run() {
 
     if (statusOnly) {
       await printStatus();
-    } else if (resetDefault) {
-      await handleResetDefault(skipPrompt);
-    } else {
-      await handleDefaultSeed();
+      return;
     }
+
+    console.log('\n[1/3] Ensuring collections and unique indexes...');
+    const existingCols = await listCollectionNames();
+    if (existingCols.has('admins')) {
+      console.log('  - "admins" collection already exists.');
+    } else {
+      try {
+        await Admin.createCollection();
+        console.log('  - Created "admins" collection.');
+      } catch (err) {
+        if (err.code !== 48 && err.codeName !== 'NamespaceExists') {
+          throw err;
+        }
+        console.log('  - "admins" collection already exists.');
+      }
+    }
+
+    await Admin.createIndexes();
+    console.log('  - Verified "admins" indexes (unique email, singleton unique slot).');
+
+    await dropStaleCustomerEmailIndexes();
+    await Customer.createIndexes();
+    console.log('  - Verified "customers" indexes.');
+
+    await User.createIndexes();
+    console.log('  - Verified "users" indexes (unique email).');
+
+    console.log('\n[2/3] Checking existing and legacy administrator records...');
+    const admins = await Admin.find().select('_id fullName email slot createdAt');
+    const legacyAdmins = await User.collection.find({ role: 'admin' }).toArray();
+
+    if (admins.length > 1) {
+      console.error(`\n[Conflict] Found ${admins.length} documents in "admins" (strictly 1 allowed):`);
+      for (const a of admins) {
+        console.error(`  - ${a.email} (${a.fullName}, slot: ${a.slot}, id: ${a._id})`);
+      }
+      console.error('No records were deleted. Inspect manually in MongoDB Atlas.');
+      process.exitCode = 1;
+      return;
+    }
+
+    if (admins.length === 1) {
+      console.log(`  - Existing singleton admin preserved: ${admins[0].email} (${admins[0].fullName}, id: ${admins[0]._id}).`);
+      if (legacyAdmins.length > 0) {
+        console.warn(`  - [Warning] ${legacyAdmins.length} legacy admin record(s) still exist in "users" (not deleted automatically):`);
+        for (const la of legacyAdmins) {
+          console.warn(`      * ${la.email} (id: ${la._id})`);
+        }
+      } else {
+        await dropLegacyUserRoleIndexIfSafe(0);
+      }
+      console.log('\n[3/3] Idempotent check complete — no duplicate admin created.');
+      return;
+    }
+
+    // admins.length === 0
+    if (legacyAdmins.length > 1) {
+      console.error(`\n[Conflict] Found ${legacyAdmins.length} legacy admin records in "users" (expected at most 1):`);
+      for (const la of legacyAdmins) {
+        console.error(`  - ${la.email} (${la.fullName}, id: ${la._id})`);
+      }
+      console.error('Migration stopped. No accounts were deleted. Remove extra legacy admin(s) manually, then re-run: npm run seed:admin');
+      process.exitCode = 1;
+      return;
+    }
+
+    if (legacyAdmins.length === 1) {
+      const legacy = legacyAdmins[0];
+      console.log(`  - Migrating single legacy admin from "users" to "admins" (preserving _id: ${legacy._id})...`);
+
+      const docToInsert = {
+        _id: legacy._id,
+        fullName: (legacy.fullName || 'Store Admin').trim(),
+        email: String(legacy.email).trim().toLowerCase(),
+        passwordHash: legacy.passwordHash,
+        slot: 'primary',
+        createdAt: legacy.createdAt || new Date(),
+        updatedAt: new Date(),
+      };
+
+      await Admin.collection.insertOne(docToInsert);
+
+      const orderUpdate = await Customer.collection.updateMany(
+        { createdBy: legacy._id },
+        { $set: { createdByModel: 'Admin' } }
+      );
+      console.log(`  - Linked ${orderUpdate.modifiedCount} existing order(s) to createdByModel: "Admin".`);
+
+      // Verify insertion in 'admins' succeeded before deleting legacy record from 'users'.
+      const verified = await Admin.findById(legacy._id).select('_id email slot');
+      if (!verified || verified.slot !== 'primary') {
+        throw new Error('Migration verification failed: migrated admin not found in "admins". Legacy record preserved.');
+      }
+
+      await User.collection.deleteOne({ _id: legacy._id, role: 'admin' });
+      console.log(`  - Removed verified legacy admin record from "users" (${legacy.email}). Customer accounts untouched.`);
+
+      await dropLegacyUserRoleIndexIfSafe(0);
+      console.log('\n[3/3] Migration complete — single admin now resides exclusively in "admins".');
+      return;
+    }
+
+    // No existing admin and no legacy admin — provision using env vars (or hidden TTY prompt).
+    let fullName = (process.env.ADMIN_FULL_NAME || process.env.ADMIN_NAME || '').trim();
+    let email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    let password = process.env.ADMIN_PASSWORD || '';
+
+    if ((!email || !password) && process.stdin.isTTY) {
+      console.log('  - No admin exists yet. Enter credentials to provision the single admin:');
+      if (!fullName) {
+        fullName = (await ask('  Admin Full Name (default: Store Admin): ')) || 'Store Admin';
+      }
+      if (!email) {
+        email = (await ask('  Admin Email: ')).toLowerCase();
+      }
+      if (!password) {
+        password = await askHidden('  Admin Password (min 8 chars, hidden): ');
+      }
+    }
+
+    if (!email || !password) {
+      console.error(
+        '  - Missing credentials. Set ADMIN_FULL_NAME, ADMIN_EMAIL, and ADMIN_PASSWORD in .env, or run "npm run seed:admin" in an interactive terminal.'
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    if (!fullName) fullName = 'Store Admin';
+    if (!emailRegex.test(email)) {
+      console.error('  - Invalid administrator email format.');
+      process.exitCode = 1;
+      return;
+    }
+    if (password.length < 8) {
+      console.error('  - Administrator password must be at least 8 characters long.');
+      process.exitCode = 1;
+      return;
+    }
+
+    const existingCustomer = await User.collection.findOne({ email });
+    if (existingCustomer) {
+      console.error(
+        `  - Email '${email}' already belongs to a customer account in "users". Choose a dedicated ADMIN_EMAIL.`
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    const salt = await bcrypt.genSalt(BCRYPT_ROUNDS);
+    const passwordHash = await bcrypt.hash(password, salt);
+
+    const created = await Admin.create({
+      fullName,
+      email,
+      passwordHash,
+      slot: 'primary',
+    });
+
+    await dropLegacyUserRoleIndexIfSafe(0);
+
+    console.log(`\n[3/3] Provisioned single admin in "admins": ${created.email} (${created.fullName}, slot: ${created.slot}).`);
   } catch (err) {
     console.error(`[Seed Error] ${err.message}`);
     process.exitCode = 1;

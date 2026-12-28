@@ -1,12 +1,36 @@
-// Member 5: Protected order CRUD, auto Order ID generation, safe search, summary counts, and RBAC.
-// Forces Pending defaults for customers, IDOR ownership checks, and admin-only deletes.
+// Member 5: Protected order CRUD, auto Order IDs, safe search, date filter, sorting, and RBAC.
+// Validates primitive field types, enforces Pending for customers, and protects IDOR boundaries.
 const Customer = require('../models/Customer');
 const { ACCOUNT_STATUSES } = Customer;
 
 const CUSTOMER_UPDATE_FIELDS = ['fullName', 'email', 'phone', 'company', 'notes'];
 const ADMIN_UPDATE_FIELDS = ['fullName', 'email', 'phone', 'company', 'accountStatus', 'notes'];
+const ALLOWED_DATE_RANGES = new Set(['today', '7d', '30d']);
+const STRING_FIELD_LABELS = {
+  customerCode: 'Order ID',
+  fullName: 'Customer full name',
+  email: 'Email address',
+  phone: 'Phone number',
+  company: 'Company / business name',
+  accountStatus: 'Order status',
+  notes: 'Order details',
+};
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function validateOptionalStrings(body, fields) {
+  for (const field of fields) {
+    if (
+      Object.prototype.hasOwnProperty.call(body, field) &&
+      body[field] !== undefined &&
+      body[field] !== null &&
+      typeof body[field] !== 'string'
+    ) {
+      return `${STRING_FIELD_LABELS[field] || field} must be a text value.`;
+    }
+  }
+  return null;
+}
 
 async function generateNextOrderCode() {
   const existing = await Customer.find(
@@ -24,8 +48,54 @@ async function generateNextOrderCode() {
   return `ORD-${maxNum + 1}`;
 }
 
+function buildSortSpec(sortParam) {
+  switch (sortParam) {
+    case 'oldest':
+      return { createdAt: 1 };
+    case 'code_asc':
+      return { customerCode: 1 };
+    case 'code_desc':
+      return { customerCode: -1 };
+    case 'name_asc':
+      return { fullName: 1 };
+    case 'name_desc':
+      return { fullName: -1 };
+    case 'updated':
+      return { updatedAt: -1 };
+    default:
+      return { createdAt: -1 };
+  }
+}
+
+function serializeOrder(doc) {
+  const obj = doc && typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
+  if (obj.createdBy && typeof obj.createdBy === 'object' && obj.createdBy._id) {
+    obj.createdBy = {
+      _id: obj.createdBy._id,
+      fullName: obj.createdBy.fullName,
+      email: obj.createdBy.email,
+      role: obj.createdByModel === 'Admin' ? 'admin' : 'customer',
+    };
+  }
+  return obj;
+}
+
 const createCustomer = async (req, res, next) => {
   try {
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const typeError = validateOptionalStrings(body, [
+      'customerCode',
+      'fullName',
+      'email',
+      'phone',
+      'company',
+      'accountStatus',
+      'notes',
+    ]);
+    if (typeError) {
+      return res.status(400).json({ success: false, message: typeError });
+    }
+
     const {
       customerCode,
       fullName,
@@ -34,7 +104,7 @@ const createCustomer = async (req, res, next) => {
       company,
       accountStatus,
       notes,
-    } = req.body || {};
+    } = body;
 
     const normalizedCompany =
       typeof company === 'string' && company.trim() ? company.trim() : 'Individual';
@@ -49,6 +119,8 @@ const createCustomer = async (req, res, next) => {
         ? customerCode.trim().toUpperCase()
         : null;
 
+    const ownerModel = req.user.role === 'admin' ? 'Admin' : 'User';
+
     let customer;
     if (manualCode) {
       customer = await Customer.create({
@@ -58,8 +130,9 @@ const createCustomer = async (req, res, next) => {
         phone,
         company: normalizedCompany,
         accountStatus: resolvedStatus,
-        notes,
+        notes: typeof notes === 'string' ? notes : '',
         createdBy: req.user._id,
+        createdByModel: ownerModel,
       });
     } else {
       let lastErr;
@@ -73,8 +146,9 @@ const createCustomer = async (req, res, next) => {
             phone,
             company: normalizedCompany,
             accountStatus: resolvedStatus,
-            notes,
+            notes: typeof notes === 'string' ? notes : '',
             createdBy: req.user._id,
+            createdByModel: ownerModel,
           });
           break;
         } catch (err) {
@@ -91,11 +165,11 @@ const createCustomer = async (req, res, next) => {
       }
     }
 
-    await customer.populate('createdBy', 'fullName email role');
+    await customer.populate('createdBy', 'fullName email');
 
     return res.status(201).json({
       success: true,
-      data: customer,
+      data: serializeOrder(customer),
     });
   } catch (error) {
     next(error);
@@ -108,28 +182,69 @@ const getAllCustomers = async (req, res, next) => {
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
     const skip = (page - 1) * limit;
 
-    const scopeFilter = req.user.role === 'admin' ? {} : { createdBy: req.user._id };
+    const scopeFilter =
+      req.user.role === 'admin'
+        ? {}
+        : { createdBy: req.user._id, createdByModel: { $ne: 'Admin' } };
     const filter = { ...scopeFilter };
 
-    if (
-      typeof req.query.status === 'string' &&
-      ACCOUNT_STATUSES.includes(req.query.status)
-    ) {
+    if (req.query.status !== undefined && req.query.status !== '') {
+      if (
+        typeof req.query.status !== 'string' ||
+        !ACCOUNT_STATUSES.includes(req.query.status)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid status filter. Allowed values: ${ACCOUNT_STATUSES.join(', ')}.`,
+        });
+      }
       filter.accountStatus = req.query.status;
     }
 
-    if (typeof req.query.search === 'string' && req.query.search.trim()) {
-      const safeTerm = escapeRegex(req.query.search.trim().slice(0, 80));
-      const searchRegex = new RegExp(safeTerm, 'i');
-      filter.$or = [
-        { customerCode: searchRegex },
-        { fullName: searchRegex },
-        { email: searchRegex },
-        { phone: searchRegex },
-        { company: searchRegex },
-        { notes: searchRegex },
-      ];
+    if (req.query.dateRange !== undefined && req.query.dateRange !== '') {
+      if (
+        typeof req.query.dateRange !== 'string' ||
+        !ALLOWED_DATE_RANGES.has(req.query.dateRange)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid date filter. Allowed values: today, 7d, 30d.',
+        });
+      }
+      const now = new Date();
+      let since;
+      if (req.query.dateRange === 'today') {
+        since = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      } else if (req.query.dateRange === '7d') {
+        since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      } else {
+        since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      }
+      filter.createdAt = { $gte: since };
     }
+
+    if (req.query.search !== undefined && req.query.search !== '') {
+      if (typeof req.query.search !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'Search query must be a text value.',
+        });
+      }
+      if (req.query.search.trim()) {
+        const safeTerm = escapeRegex(req.query.search.trim().slice(0, 80));
+        const searchRegex = new RegExp(safeTerm, 'i');
+        filter.$or = [
+          { customerCode: searchRegex },
+          { fullName: searchRegex },
+          { email: searchRegex },
+          { phone: searchRegex },
+          { company: searchRegex },
+          { notes: searchRegex },
+        ];
+      }
+    }
+
+    const sortSpec = buildSortSpec(typeof req.query.sort === 'string' ? req.query.sort : 'newest');
 
     const [
       customers,
@@ -140,8 +255,8 @@ const getAllCustomers = async (req, res, next) => {
       suspended,
     ] = await Promise.all([
       Customer.find(filter)
-        .populate('createdBy', 'fullName email role')
-        .sort({ createdAt: -1 })
+        .populate('createdBy', 'fullName email')
+        .sort(sortSpec)
         .skip(skip)
         .limit(limit),
       Customer.countDocuments(filter),
@@ -158,7 +273,7 @@ const getAllCustomers = async (req, res, next) => {
       currentPage: page,
       totalPages: Math.max(1, Math.ceil(filteredTotal / limit)),
       summary: { total, active, pending, suspended },
-      data: customers,
+      data: customers.map(serializeOrder),
     });
   } catch (error) {
     next(error);
@@ -169,7 +284,7 @@ const getCustomerById = async (req, res, next) => {
   try {
     const customer = await Customer.findById(req.params.id).populate(
       'createdBy',
-      'fullName email role'
+      'fullName email'
     );
 
     if (!customer) {
@@ -184,7 +299,10 @@ const getCustomerById = async (req, res, next) => {
         ? customer.createdBy._id.toString()
         : null;
 
-    if (req.user.role !== 'admin' && ownerId !== req.user._id.toString()) {
+    if (
+      req.user.role !== 'admin' &&
+      (customer.createdByModel === 'Admin' || ownerId !== req.user._id.toString())
+    ) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to access this order.',
@@ -193,7 +311,7 @@ const getCustomerById = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      data: customer,
+      data: serializeOrder(customer),
     });
   } catch (error) {
     next(error);
@@ -213,7 +331,8 @@ const updateCustomer = async (req, res, next) => {
 
     if (
       req.user.role !== 'admin' &&
-      customer.createdBy.toString() !== req.user._id.toString()
+      (customer.createdByModel === 'Admin' ||
+        customer.createdBy.toString() !== req.user._id.toString())
     ) {
       return res.status(403).json({
         success: false,
@@ -221,9 +340,14 @@ const updateCustomer = async (req, res, next) => {
       });
     }
 
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
     const allowedFields =
       req.user.role === 'admin' ? ADMIN_UPDATE_FIELDS : CUSTOMER_UPDATE_FIELDS;
-    const body = req.body || {};
+
+    const typeError = validateOptionalStrings(body, allowedFields);
+    if (typeError) {
+      return res.status(400).json({ success: false, message: typeError });
+    }
 
     for (const field of allowedFields) {
       if (Object.prototype.hasOwnProperty.call(body, field) && body[field] !== undefined) {
@@ -232,6 +356,8 @@ const updateCustomer = async (req, res, next) => {
             typeof body.company === 'string' && body.company.trim()
               ? body.company.trim()
               : 'Individual';
+        } else if (field === 'notes') {
+          customer.notes = typeof body.notes === 'string' ? body.notes : '';
         } else {
           customer[field] = body[field];
         }
@@ -239,11 +365,11 @@ const updateCustomer = async (req, res, next) => {
     }
 
     const updatedCustomer = await customer.save();
-    await updatedCustomer.populate('createdBy', 'fullName email role');
+    await updatedCustomer.populate('createdBy', 'fullName email');
 
     return res.status(200).json({
       success: true,
-      data: updatedCustomer,
+      data: serializeOrder(updatedCustomer),
     });
   } catch (error) {
     next(error);

@@ -19,7 +19,10 @@ const errorHandler = (err, req, res, next) => {
       message = code
         ? `Order ID "${code}" is already registered.`
         : 'This Order ID is already registered.';
-    } else if (Object.prototype.hasOwnProperty.call(keyObj, 'role')) {
+    } else if (
+      Object.prototype.hasOwnProperty.call(keyObj, 'slot') ||
+      Object.prototype.hasOwnProperty.call(keyObj, 'role')
+    ) {
       message = 'An admin account already exists. Only one admin account is permitted.';
     } else if (Object.prototype.hasOwnProperty.call(keyObj, 'email')) {
       message = 'An account with this email already exists.';

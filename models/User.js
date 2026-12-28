@@ -1,5 +1,5 @@
-// Member 2: Mongoose User account schema enforcing a single-admin partial unique index.
-// Stores salted bcrypt password hashes with select: false and unique lowercase email.
+// Member 2: Mongoose User schema mapped exclusively to customer accounts in 'users'.
+// Administrator identities live in the dedicated 'admins' collection via models/Admin.js.
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema(
@@ -27,20 +27,17 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: {
-        values: ['customer', 'admin'],
-        message: 'Role must be either customer or admin.',
+        values: ['customer'],
+        message: 'Customer accounts must use role "customer".',
       },
       default: 'customer',
+      immutable: true,
     },
   },
   {
     timestamps: true,
+    collection: 'users',
   }
-);
-
-userSchema.index(
-  { role: 1 },
-  { unique: true, partialFilterExpression: { role: 'admin' } }
 );
 
 const User = mongoose.model('User', userSchema);

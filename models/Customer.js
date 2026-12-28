@@ -64,8 +64,17 @@ const customerSchema = new mongoose.Schema(
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      refPath: 'createdByModel',
       required: [true, 'Account owner reference is required.'],
+    },
+    createdByModel: {
+      type: String,
+      enum: {
+        values: ['User', 'Admin'],
+        message: 'Account owner model must be User or Admin.',
+      },
+      default: 'User',
+      required: true,
     },
   },
   {

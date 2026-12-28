@@ -1,7 +1,8 @@
-// Member 4: JWT verification (HS256) and role-based access control middleware guards.
-// Hydrates req.user without passwordHash and enforces 401/403 authorization boundaries.
+// Member 4: JWT verification (HS256) hydrating identities from 'users' or 'admins' strictly.
+// Never trusts unverified client roles and verifies admin authorization against 'admins'.
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Admin = require('../models/Admin');
 
 const verifyToken = async (req, res, next) => {
   try {
@@ -35,23 +36,64 @@ const verifyToken = async (req, res, next) => {
       return res.status(401).json({ success: false, message });
     }
 
-    if (!decoded || !decoded.userId) {
+    if (
+      !decoded ||
+      !decoded.userId ||
+      (decoded.role !== 'admin' && decoded.role !== 'customer')
+    ) {
       return res.status(401).json({
         success: false,
         message: 'Invalid authentication token.',
       });
+    }
+
+    if (decoded.role === 'admin') {
+      const activeAdmin = await Admin.findOne({
+        _id: decoded.userId,
+        slot: 'primary',
+      }).select('-passwordHash');
+
+      if (!activeAdmin) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid authentication token.',
+        });
+      }
+
+      req.admin = activeAdmin;
+      req.authCollection = 'admins';
+      req.user = {
+        _id: activeAdmin._id,
+        id: activeAdmin._id,
+        fullName: activeAdmin.fullName,
+        email: activeAdmin.email,
+        role: 'admin',
+        slot: activeAdmin.slot,
+        createdAt: activeAdmin.createdAt,
+        updatedAt: activeAdmin.updatedAt,
+      };
+      return next();
     }
 
     const activeUser = await User.findById(decoded.userId).select('-passwordHash');
-    if (!activeUser) {
+    if (!activeUser || activeUser.role !== 'customer') {
       return res.status(401).json({
         success: false,
         message: 'Invalid authentication token.',
       });
     }
 
-    req.user = activeUser;
-    next();
+    req.authCollection = 'users';
+    req.user = {
+      _id: activeUser._id,
+      id: activeUser._id,
+      fullName: activeUser.fullName,
+      email: activeUser.email,
+      role: 'customer',
+      createdAt: activeUser.createdAt,
+      updatedAt: activeUser.updatedAt,
+    };
+    return next();
   } catch (error) {
     if (error.name === 'CastError') {
       return res.status(401).json({
@@ -59,7 +101,7 @@ const verifyToken = async (req, res, next) => {
         message: 'Invalid authentication token.',
       });
     }
-    next(error);
+    return next(error);
   }
 };
 
@@ -71,7 +113,19 @@ const authorizeRoles = (...allowedRoles) => (req, res, next) => {
       message: `Forbidden: Role '${role}' does not have permission for this action.`,
     });
   }
-  next();
+
+  // Require verified presence in the dedicated 'admins' collection for admin-only guards.
+  if (
+    req.user.role === 'admin' &&
+    (req.authCollection !== 'admins' || !req.admin || req.admin.slot !== 'primary')
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden: Authorized administrator identity required.',
+    });
+  }
+
+  return next();
 };
 
 module.exports = { verifyToken, authorizeRoles };

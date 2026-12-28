@@ -1,9 +1,10 @@
 // Member 1: Direct MongoDB Atlas connection pool, lifecycle listeners, and safe startup setup.
-// Drops stale unique email index on orders and optionally seeds the single admin account.
+// Ensures the dedicated 'admins' collection and singleton index exist; never alters DB name.
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const Customer = require('../models/Customer');
 const User = require('../models/User');
+const Admin = require('../models/Admin');
 
 mongoose.connection.on('disconnected', () => {
   console.warn('[MongoDB Warning] Connection lost (disconnected).');
@@ -27,16 +28,51 @@ async function migrateCustomerEmailIndex() {
   }
 }
 
-async function seedSingleAdminIfConfigured() {
-  const adminEmail = process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.trim().toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  if (!adminEmail || !adminPassword) {
-    return;
-  }
-
+async function ensureAdminsCollectionAndSeed() {
   try {
-    const existingAdmin = await User.findOne({ role: 'admin' }).select('_id email');
-    if (existingAdmin) {
+    const existingCols = await mongoose.connection.db
+      .listCollections({ name: 'admins' }, { nameOnly: true })
+      .toArray();
+    if (!existingCols.length) {
+      try {
+        await Admin.createCollection();
+        console.log('[MongoDB Init] Created dedicated "admins" collection.');
+      } catch (err) {
+        if (err.code !== 48 && err.codeName !== 'NamespaceExists') {
+          throw err;
+        }
+      }
+    }
+
+    await Admin.createIndexes();
+
+    const adminCount = await Admin.countDocuments();
+    if (adminCount === 1) {
+      return;
+    }
+    if (adminCount > 1) {
+      console.warn(`[Seed Warning] Found ${adminCount} documents in "admins" (expected exactly 1).`);
+      return;
+    }
+
+    // Check legacy admin records inside 'users' without deleting anything on startup.
+    const legacyAdmins = await User.collection.find({ role: 'admin' }).toArray();
+    if (legacyAdmins.length > 1) {
+      console.warn(
+        `[Seed Warning] Found ${legacyAdmins.length} legacy admin records in "users". Run "npm run seed:admin -- --status" to inspect; no records were deleted.`
+      );
+      return;
+    }
+    if (legacyAdmins.length === 1) {
+      console.warn(
+        `[Migration Notice] Found 1 legacy admin in "users" (${legacyAdmins[0].email}). Run "npm run seed:admin" to migrate it safely into "admins".`
+      );
+      return;
+    }
+
+    const adminEmail = process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.trim().toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminEmail || !adminPassword) {
       return;
     }
 
@@ -45,9 +81,9 @@ async function seedSingleAdminIfConfigured() {
       return;
     }
 
-    const existingEmail = await User.findOne({ email: adminEmail }).select('_id');
-    if (existingEmail) {
-      console.warn('[Seed Warning] ADMIN_EMAIL already belongs to an existing account. Skipping admin seed.');
+    const existingCustomer = await User.collection.findOne({ email: adminEmail });
+    if (existingCustomer) {
+      console.warn('[Seed Warning] ADMIN_EMAIL already belongs to a customer in "users". Skipping admin seed.');
       return;
     }
 
@@ -55,22 +91,22 @@ async function seedSingleAdminIfConfigured() {
     const salt = await bcrypt.genSalt(saltRounds);
     const passwordHash = await bcrypt.hash(adminPassword, salt);
     const fullName =
-      process.env.ADMIN_FULL_NAME && process.env.ADMIN_FULL_NAME.trim()
-        ? process.env.ADMIN_FULL_NAME.trim()
-        : 'Portal Admin';
+      (process.env.ADMIN_FULL_NAME && process.env.ADMIN_FULL_NAME.trim()) ||
+      (process.env.ADMIN_NAME && process.env.ADMIN_NAME.trim()) ||
+      'Store Admin';
 
-    await User.create({
+    await Admin.create({
       fullName,
       email: adminEmail,
       passwordHash,
-      role: 'admin',
+      slot: 'primary',
     });
-    console.log(`[Admin Seed] Initialized single admin account: ${adminEmail}`);
+    console.log(`[Admin Seed] Provisioned single admin in "admins": ${adminEmail}`);
   } catch (err) {
     if (err.code === 11000) {
       console.warn('[Seed Warning] Single admin account already exists.');
     } else {
-      console.warn(`[Seed Warning] Admin seed failed: ${err.message}`);
+      console.warn(`[Seed Warning] Admin setup warning: ${err.message}`);
     }
   }
 }
@@ -90,7 +126,7 @@ const connectDB = async () => {
     console.log(`[MongoDB Connected] Host: ${conn.connection.host} | DB: ${conn.connection.name}`);
 
     await migrateCustomerEmailIndex();
-    await seedSingleAdminIfConfigured();
+    await ensureAdminsCollectionAndSeed();
   } catch (error) {
     console.error(`[MongoDB Error] ${error.message}`);
     process.exit(1);
