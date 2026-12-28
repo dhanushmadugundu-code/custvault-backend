@@ -1,6 +1,10 @@
+// Member 3: Authentication controller for customer signup, dual-portal login, and profile check.
+// Forces role='customer' on signup, hashes with bcryptjs, and supports local demo 'admin' alias.
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+
+const emailRegex = /^\S+@\S+\.\S+$/;
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -13,18 +17,9 @@ const generateToken = (user) => {
   );
 };
 
-const sanitizeUser = (user) => ({
-  _id: user._id,
-  fullName: user.fullName,
-  email: user.email,
-  role: user.role,
-  createdAt: user.createdAt,
-  updatedAt: user.updatedAt,
-});
-
 const registerUser = async (req, res, next) => {
   try {
-    const { fullName, email, password, role } = req.body || {};
+    const { fullName, email, password } = req.body || {};
 
     if (
       typeof fullName !== 'string' ||
@@ -36,7 +31,15 @@ const registerUser = async (req, res, next) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: 'fullName, email, and password are required.',
+        message: 'Full name, email, and password are required.',
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!emailRegex.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address.',
       });
     }
 
@@ -47,9 +50,7 @@ const registerUser = async (req, res, next) => {
       });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
     const existingUser = await User.findOne({ email: normalizedEmail });
-
     if (existingUser) {
       return res.status(409).json({
         success: false,
@@ -61,19 +62,26 @@ const registerUser = async (req, res, next) => {
     const salt = await bcrypt.genSalt(saltRounds);
     const passwordHash = await bcrypt.hash(password, salt);
 
+    // Single-admin enforcement: ignore any role field in req.body on public registration.
     const user = await User.create({
       fullName: fullName.trim(),
       email: normalizedEmail,
       passwordHash,
-      role: role === 'admin' ? 'admin' : 'staff',
+      role: 'customer',
     });
 
     const token = generateToken(user);
 
     return res.status(201).json({
       success: true,
+      message: 'Account created successfully.',
       token,
-      user: sanitizeUser(user),
+      user: {
+        id: user._id,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+      },
     });
   } catch (error) {
     next(error);
@@ -82,27 +90,37 @@ const registerUser = async (req, res, next) => {
 
 const loginUser = async (req, res, next) => {
   try {
-    const { email, password } = req.body || {};
+    const { email, identifier, password, portal } = req.body || {};
+    const rawLogin =
+      typeof identifier === 'string' && identifier.trim() ? identifier : email;
 
     if (
-      typeof email !== 'string' ||
-      !email.trim() ||
+      typeof rawLogin !== 'string' ||
+      !rawLogin.trim() ||
       typeof password !== 'string' ||
       !password
     ) {
       return res.status(400).json({
         success: false,
-        message: 'Email and password are required.',
+        message: 'Email or username and password are required.',
       });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    let normalizedEmail = String(rawLogin).trim().toLowerCase();
+
+    // Local demo shorthand: map 'admin' to configured admin email only outside production.
+    if (normalizedEmail === 'admin' && process.env.NODE_ENV !== 'production') {
+      normalizedEmail = (process.env.DEFAULT_ADMIN_EMAIL || 'admin@custvault.com')
+        .trim()
+        .toLowerCase();
+    }
+
     const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
 
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password.',
+        message: 'Invalid credentials.',
       });
     }
 
@@ -110,7 +128,14 @@ const loginUser = async (req, res, next) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password.',
+        message: 'Invalid credentials.',
+      });
+    }
+
+    if (portal === 'admin' && user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'This portal is for the Store Admin only. Please use Customer Sign In.',
       });
     }
 
@@ -119,11 +144,33 @@ const loginUser = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       token,
-      user: sanitizeUser(user),
+      user: {
+        id: user._id,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+      },
     });
   } catch (error) {
     next(error);
   }
 };
 
-module.exports = { registerUser, loginUser };
+const getMe = async (req, res, next) => {
+  try {
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: req.user._id,
+        fullName: req.user.fullName,
+        email: req.user.email,
+        role: req.user.role,
+        createdAt: req.user.createdAt,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { registerUser, loginUser, getMe };

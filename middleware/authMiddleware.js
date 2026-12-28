@@ -1,3 +1,5 @@
+// Member 4: JWT verification (HS256) and role-based access control middleware guards.
+// Hydrates req.user without passwordHash and enforces 401/403 authorization boundaries.
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
@@ -5,24 +7,22 @@ const verifyToken = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
-    if (!authHeader || typeof authHeader !== 'string') {
+    if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         success: false,
-        message: 'Access denied. No token provided.',
+        message: 'Access denied. Please sign in to continue.',
       });
     }
 
-    const parts = authHeader.trim().split(' ');
-    if (parts.length !== 2 || parts[0] !== 'Bearer' || !parts[1]) {
+    const token = authHeader.slice(7).trim();
+    if (!token || token.includes(' ')) {
       return res.status(401).json({
         success: false,
-        message: 'Access denied. Malformed authorization header.',
+        message: 'Access denied. Please sign in to continue.',
       });
     }
 
-    const token = parts[1];
     let decoded;
-
     try {
       decoded = jwt.verify(token, process.env.JWT_SECRET, {
         algorithms: ['HS256'],
@@ -30,33 +30,33 @@ const verifyToken = async (req, res, next) => {
     } catch (jwtError) {
       const message =
         jwtError.name === 'TokenExpiredError'
-          ? 'Access denied. Token has expired.'
-          : 'Access denied. Invalid token.';
+          ? 'Session expired. Please sign in again.'
+          : 'Invalid authentication token.';
       return res.status(401).json({ success: false, message });
     }
 
     if (!decoded || !decoded.userId) {
       return res.status(401).json({
         success: false,
-        message: 'Access denied. Invalid token payload.',
+        message: 'Invalid authentication token.',
       });
     }
 
-    const user = await User.findById(decoded.userId).select('-passwordHash');
-    if (!user) {
+    const activeUser = await User.findById(decoded.userId).select('-passwordHash');
+    if (!activeUser) {
       return res.status(401).json({
         success: false,
-        message: 'Access denied. User account no longer exists.',
+        message: 'Invalid authentication token.',
       });
     }
 
-    req.user = user;
+    req.user = activeUser;
     next();
   } catch (error) {
     if (error.name === 'CastError') {
       return res.status(401).json({
         success: false,
-        message: 'Access denied. Invalid token payload.',
+        message: 'Invalid authentication token.',
       });
     }
     next(error);
@@ -65,9 +65,10 @@ const verifyToken = async (req, res, next) => {
 
 const authorizeRoles = (...allowedRoles) => (req, res, next) => {
   if (!req.user || !allowedRoles.includes(req.user.role)) {
+    const role = req.user && req.user.role ? req.user.role : 'unknown';
     return res.status(403).json({
       success: false,
-      message: 'Forbidden. You do not have permission to perform this action.',
+      message: `Forbidden: Role '${role}' does not have permission for this action.`,
     });
   }
   next();

@@ -1,6 +1,6 @@
+// Member 2: Mongoose User account schema enforcing a single-admin partial unique index.
+// Stores salted bcrypt password hashes with select: false and unique lowercase email.
 const mongoose = require('mongoose');
-
-const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 const userSchema = new mongoose.Schema(
   {
@@ -17,7 +17,7 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      match: [emailRegex, 'Please provide a valid email address.'],
+      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address.'],
     },
     passwordHash: {
       type: String,
@@ -27,10 +27,10 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: {
-        values: ['staff', 'admin'],
-        message: 'Role must be either staff or admin.',
+        values: ['customer', 'admin'],
+        message: 'Role must be either customer or admin.',
       },
-      default: 'staff',
+      default: 'customer',
     },
   },
   {
@@ -38,4 +38,17 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model('User', userSchema);
+userSchema.index(
+  { role: 1 },
+  { unique: true, partialFilterExpression: { role: 'admin' } }
+);
+
+const User = mongoose.model('User', userSchema);
+
+User.on('index', (err) => {
+  if (err) {
+    console.warn(`[MongoDB Index Warning] User: ${err.message}`);
+  }
+});
+
+module.exports = User;

@@ -1,29 +1,51 @@
+// Member 4: Centralized Express error formatter for Mongoose, JSON, and HTTP errors.
+// Returns consistent { success: false, message } payloads without leaking stack traces.
 const errorHandler = (err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
   }
 
-  let statusCode = err.statusCode || 500;
-  let message = err.message || 'Internal Server Error';
+  let statusCode = err.statusCode || err.status || 500;
+  let message = err.message || 'Internal server error.';
 
   if (err.name === 'CastError') {
     statusCode = 400;
-    message = `Invalid ${err.path}: ${err.value}.`;
+    message = 'Invalid record ID format.';
   } else if (err.code === 11000) {
     statusCode = 409;
-    const duplicateFields = Object.keys(err.keyValue || {});
-    message = duplicateFields.length
-      ? `Duplicate value for field(s): ${duplicateFields.join(', ')}.`
-      : 'Duplicate field value entered.';
+    const keyObj = err.keyValue || err.keyPattern || {};
+    if (Object.prototype.hasOwnProperty.call(keyObj, 'customerCode')) {
+      const code = err.keyValue && err.keyValue.customerCode;
+      message = code
+        ? `Order ID "${code}" is already registered.`
+        : 'This Order ID is already registered.';
+    } else if (Object.prototype.hasOwnProperty.call(keyObj, 'role')) {
+      message = 'An admin account already exists. Only one admin account is permitted.';
+    } else if (Object.prototype.hasOwnProperty.call(keyObj, 'email')) {
+      message = 'An account with this email already exists.';
+    } else {
+      const fields = Object.keys(keyObj);
+      message = fields.length
+        ? `Duplicate value entered for: ${fields.join(', ')}.`
+        : 'Duplicate value entered.';
+    }
   } else if (err.name === 'ValidationError') {
     statusCode = 400;
     message = Object.values(err.errors)
       .map((val) => val.message)
       .join(' ');
-  }
-
-  if (statusCode === 500) {
-    console.error('Unhandled server error:', err);
+  } else if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Invalid JSON payload.';
+  } else if (err.type === 'entity.too.large') {
+    statusCode = 413;
+    message = 'Request payload exceeds the 10KB limit.';
+  } else if (statusCode >= 500) {
+    console.error('[Server Error]', err);
+    message =
+      process.env.NODE_ENV === 'production'
+        ? 'Internal server error.'
+        : err.message || 'Internal server error.';
   }
 
   res.status(statusCode).json({

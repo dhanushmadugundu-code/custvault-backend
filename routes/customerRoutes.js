@@ -1,3 +1,5 @@
+// Member 4: Protected order request routes enforcing JWT auth globally and RBAC on DELETE.
+// Mounts POST /, GET /, GET /:id, PUT /:id, and admin-only DELETE /:id under /api/customers.
 const express = require('express');
 const { verifyToken, authorizeRoles } = require('../middleware/authMiddleware');
 const {
