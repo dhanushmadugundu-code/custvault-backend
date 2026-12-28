@@ -1,5 +1,9 @@
-// Member 2: Live MongoDB Atlas verification script for separated collections and singleton admin.
-// Reports database name, collection presence, admin count, singleton index, and order integrity.
+/**
+ * CustVault — Order Request Portal
+ * File: scripts/verifyDb.js
+ * Owner: Member 2 — Database Schemas & Provisioning
+ * Responsibility: Read-only verification script checking active DB name, collection presence, singleton admin count, unique slot index, and order integrity.
+ */
 const dotenv = require('dotenv');
 dotenv.config();
 
@@ -8,6 +12,7 @@ const Admin = require('../models/Admin');
 const User = require('../models/User');
 const Customer = require('../models/Customer');
 
+// Connect to configured MONGO_URI and print live verification summary
 async function verify() {
   if (!process.env.MONGO_URI) {
     console.error('[Error] MONGO_URI is not defined in .env.');

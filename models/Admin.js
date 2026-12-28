@@ -1,5 +1,9 @@
-// Member 2: Dedicated Mongoose Admin schema mapped exclusively to the 'admins' collection.
-// Enforces a single immutable 'primary' slot at both database index and model hook layers.
+/**
+ * CustVault — Order Request Portal
+ * File: models/Admin.js
+ * Owner: Member 2 — Database Schemas & Provisioning
+ * Responsibility: Defines the dedicated singleton administrator schema mapped to 'admins' with an immutable unique 'primary' slot.
+ */
 const mongoose = require('mongoose');
 
 const adminSchema = new mongoose.Schema(
@@ -69,6 +73,7 @@ adminSchema.pre('save', async function enforceSingletonAdmin(next) {
   }
 });
 
+// Defense-in-depth: block bulk inserts that could create more than one admin document
 adminSchema.pre('insertMany', async function blockMultiAdminInsert(next, docs) {
   try {
     if (!Array.isArray(docs) || docs.length > 1) {
@@ -97,6 +102,7 @@ adminSchema.pre('insertMany', async function blockMultiAdminInsert(next, docs) {
 
 const Admin = mongoose.model('Admin', adminSchema);
 
+// Log background index build warnings without crashing the process
 Admin.on('index', (err) => {
   if (err) {
     console.warn(`[MongoDB Index Warning] Admin: ${err.message}`);
