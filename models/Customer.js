@@ -2,7 +2,7 @@
  * CustVault — Order Request Portal
  * File: models/Customer.js
  * Owner: Member 2 — Database Schemas & Provisioning
- * Responsibility: Defines the order request schema in 'customers' with unique customerCode, non-unique email, and polymorphic owner refs.
+ * Responsibility: Defines the order request schema bound to 'orders' with unique customerCode, non-unique email, and polymorphic owner refs.
  */
 const mongoose = require('mongoose');
 
@@ -84,12 +84,14 @@ const customerSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    collection: 'orders',
   }
 );
 
-// Indexes supporting role-scoped status filtering and non-unique email lookups
+// Indexes supporting role-scoped status filtering, non-unique email lookups, and newest-first sorting
 customerSchema.index({ createdBy: 1, accountStatus: 1 });
 customerSchema.index({ email: 1 });
+customerSchema.index({ createdAt: -1 });
 
 const Customer = mongoose.model('Customer', customerSchema);
 

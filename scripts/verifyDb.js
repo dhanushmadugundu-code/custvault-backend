@@ -33,7 +33,8 @@ async function verify() {
     const names = new Set(cols.map((c) => c.name));
 
     const hasUsers = names.has('users');
-    const hasCustomers = names.has('customers');
+    const hasOrders = names.has('orders');
+    const hasLegacyCustomers = names.has('customers');
     const hasAdmins = names.has('admins');
 
     let adminCount = 0;
@@ -52,20 +53,28 @@ async function verify() {
 
     const userCount = hasUsers ? await User.collection.countDocuments({ role: { $ne: 'admin' } }) : 0;
     const legacyAdminCount = hasUsers ? await User.collection.countDocuments({ role: 'admin' }) : 0;
-    const orderCount = hasCustomers ? await Customer.countDocuments() : 0;
-    const adminOrderCount = hasCustomers ? await Customer.countDocuments({ createdByModel: 'Admin' }) : 0;
+    const orderCount = hasOrders ? await Customer.countDocuments() : 0;
+    const adminOrderCount = hasOrders ? await Customer.countDocuments({ createdByModel: 'Admin' }) : 0;
+    const legacyCustomerDocs = hasLegacyCustomers
+      ? await mongoose.connection.db.collection('customers').countDocuments()
+      : 0;
 
     console.log('\n[CustVault Database Verification]');
     console.log(`Active database: ${dbName}`);
     console.log(`users collection: ${hasUsers ? 'PRESENT' : 'MISSING'} (${userCount} customer accounts, ${legacyAdminCount} legacy admin docs)`);
-    console.log(`customers collection: ${hasCustomers ? 'PRESENT' : 'MISSING'} (${orderCount} orders intact, ${adminOrderCount} linked to Admin)`);
+    console.log(`orders collection: ${hasOrders ? 'PRESENT' : 'MISSING'} (${orderCount} orders, ${adminOrderCount} linked to Admin)`);
+    if (hasLegacyCustomers) {
+      console.log(`legacy customers collection: PRESENT (${legacyCustomerDocs} leftover doc(s), left untouched)`);
+    } else {
+      console.log('legacy customers collection: NOT PRESENT');
+    }
     console.log('');
     console.log(`Admins collection: ${hasAdmins ? 'PRESENT' : 'MISSING'}`);
     console.log(`Admin accounts: ${adminCount}`);
     console.log(`Single-admin index: ${singletonIndexActive ? 'ACTIVE' : 'MISSING'}`);
     console.log(`Multiple admin accounts: ${singletonIndexActive ? 'NOT ALLOWED' : 'CHECK REQUIRED'}`);
 
-    if (!hasAdmins || adminCount !== 1 || !singletonIndexActive) {
+    if (!hasAdmins || adminCount !== 1 || !singletonIndexActive || !hasOrders) {
       process.exitCode = 1;
     }
   } catch (err) {

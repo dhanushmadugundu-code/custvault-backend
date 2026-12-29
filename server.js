@@ -12,12 +12,10 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const connectDB = require('./config/db');
+const Customer = require('./models/Customer');
 const authRoutes = require('./routes/authRoutes');
 const customerRoutes = require('./routes/customerRoutes');
 const errorHandler = require('./middleware/errorMiddleware');
-
-// Connect to MongoDB Atlas before mounting routes
-connectDB();
 
 const app = express();
 app.disable('x-powered-by');
@@ -96,6 +94,28 @@ app.use((req, res) => {
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`[Server Running] CustVault listening on http://localhost:${PORT}`);
-});
+
+// Connect to MongoDB Atlas, ensure the 'orders' collection and indexes exist, then listen
+async function startServer() {
+  await connectDB();
+
+  try {
+    await Customer.createCollection();
+  } catch (err) {
+    if (err.code !== 48 && err.codeName !== 'NamespaceExists') {
+      console.warn(`[MongoDB Warning] Could not ensure "orders" collection: ${err.message}`);
+    }
+  }
+
+  try {
+    await Customer.createIndexes();
+  } catch (err) {
+    console.warn(`[MongoDB Warning] Could not ensure "orders" indexes: ${err.message}`);
+  }
+
+  app.listen(PORT, () => {
+    console.log(`[Server Running] CustVault listening on http://localhost:${PORT}`);
+  });
+}
+
+startServer();

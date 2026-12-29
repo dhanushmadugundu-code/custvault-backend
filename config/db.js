@@ -14,7 +14,7 @@ mongoose.connection.on('disconnected', () => {
   console.warn('[MongoDB Warning] Connection lost (disconnected).');
 });
 
-// Drop any legacy single-field unique index on customers.email so repeat orders work
+// Drop any legacy single-field unique index on orders.email so repeat orders work
 async function migrateCustomerEmailIndex() {
   try {
     const indexes = await Customer.collection.indexes();
@@ -22,13 +22,13 @@ async function migrateCustomerEmailIndex() {
       const keys = Object.keys(idx.key || {});
       if (idx.unique && keys.length === 1 && idx.key.email === 1) {
         await Customer.collection.dropIndex(idx.name);
-        console.log(`[MongoDB Migration] Dropped stale unique index '${idx.name}' on customers.email.`);
+        console.log(`[MongoDB Migration] Dropped stale unique index '${idx.name}' on orders.email.`);
       }
     }
   } catch (err) {
     // 26 = NamespaceNotFound, 27 = IndexNotFound (expected on fresh databases)
     if (err.code !== 26 && err.code !== 27) {
-      console.warn(`[MongoDB Warning] Could not inspect customers indexes: ${err.message}`);
+      console.warn(`[MongoDB Warning] Could not inspect orders indexes: ${err.message}`);
     }
   }
 }

@@ -82,7 +82,7 @@ async function getAdminSingletonIndexInfo() {
   }
 }
 
-// Remove any stale single-field unique index on customers.email
+// Remove any stale single-field unique index on orders.email
 async function dropStaleCustomerEmailIndexes() {
   try {
     const indexes = await Customer.collection.indexes();
@@ -92,14 +92,14 @@ async function dropStaleCustomerEmailIndexes() {
     });
     for (const idx of stale) {
       await Customer.collection.dropIndex(idx.name);
-      console.log(`  - Dropped stale unique index '${idx.name}' on customers.email.`);
+      console.log(`  - Dropped stale unique index '${idx.name}' on orders.email.`);
     }
     if (!stale.length) {
-      console.log('  - No stale unique email index on customers.');
+      console.log('  - No stale unique email index on orders.');
     }
   } catch (err) {
     if (err.code === 26 || err.code === 27) {
-      console.log('  - Customers collection not initialized yet.');
+      console.log('  - Orders collection not initialized yet.');
       return;
     }
     throw err;
@@ -128,28 +128,34 @@ async function dropLegacyUserRoleIndexIfSafe(legacyCount) {
 async function printStatus() {
   const names = await listCollectionNames();
   const hasUsers = names.has('users');
-  const hasCustomers = names.has('customers');
+  const hasOrders = names.has('orders');
+  const hasLegacyCustomers = names.has('customers');
   const hasAdmins = names.has('admins');
 
-  const [customerAccounts, legacyAdmins, adminDocs, totalOrders, adminOwnedOrders] = await Promise.all([
-    hasUsers ? User.collection.countDocuments({ role: { $ne: 'admin' } }) : 0,
-    hasUsers ? User.collection.find({ role: 'admin' }, { projection: { email: 1, fullName: 1 } }).toArray() : [],
-    hasAdmins ? Admin.find().select('_id fullName email slot createdAt') : [],
-    hasCustomers ? Customer.countDocuments() : 0,
-    hasCustomers ? Customer.countDocuments({ createdByModel: 'Admin' }) : 0,
-  ]);
+  const [customerAccounts, legacyAdmins, adminDocs, totalOrders, adminOwnedOrders, legacyCustomersCount] =
+    await Promise.all([
+      hasUsers ? User.collection.countDocuments({ role: { $ne: 'admin' } }) : 0,
+      hasUsers ? User.collection.find({ role: 'admin' }, { projection: { email: 1, fullName: 1 } }).toArray() : [],
+      hasAdmins ? Admin.find().select('_id fullName email slot createdAt') : [],
+      hasOrders ? Customer.countDocuments() : 0,
+      hasOrders ? Customer.countDocuments({ createdByModel: 'Admin' }) : 0,
+      hasLegacyCustomers ? mongoose.connection.db.collection('customers').countDocuments() : 0,
+    ]);
 
   const idxInfo = hasAdmins ? await getAdminSingletonIndexInfo() : { hasSingletonSlotIndex: false };
 
   console.log('\n[CustVault Database Status]');
   console.log(`  Active DB:                 ${mongoose.connection.name}`);
   console.log(`  users collection:          ${hasUsers ? 'PRESENT' : 'MISSING'}`);
-  console.log(`  customers collection:      ${hasCustomers ? 'PRESENT' : 'MISSING'}`);
+  console.log(`  orders collection:         ${hasOrders ? 'PRESENT' : 'MISSING'}`);
   console.log(`  Admins collection:         ${hasAdmins ? 'PRESENT' : 'MISSING'}`);
   console.log(`  Customer login accounts:   ${customerAccounts}`);
   console.log(`  Admin accounts:            ${adminDocs.length}`);
   console.log(`  Legacy admins in users:    ${legacyAdmins.length}`);
-  console.log(`  Orders (customers):        ${totalOrders} (${adminOwnedOrders} linked to Admin model)`);
+  console.log(`  Orders (orders):           ${totalOrders} (${adminOwnedOrders} linked to Admin model)`);
+  if (hasLegacyCustomers) {
+    console.log(`  Legacy customers docs:     ${legacyCustomersCount} (left untouched)`);
+  }
   console.log(`  Single-admin index:        ${idxInfo.hasSingletonSlotIndex ? 'ACTIVE' : 'MISSING'}`);
   console.log(`  Multiple admin accounts:   ${idxInfo.hasSingletonSlotIndex ? 'NOT ALLOWED' : 'CHECK REQUIRED'}`);
 
@@ -211,9 +217,28 @@ async function run() {
     await Admin.createIndexes();
     console.log('  - Verified "admins" indexes (unique email, singleton unique slot).');
 
+    if (existingCols.has('orders')) {
+      console.log('  - "orders" collection already exists.');
+    } else {
+      try {
+        await Customer.createCollection();
+        console.log('  - Created "orders" collection.');
+      } catch (err) {
+        if (err.code !== 48 && err.codeName !== 'NamespaceExists') {
+          throw err;
+        }
+        console.log('  - "orders" collection already exists.');
+      }
+    }
+
     await dropStaleCustomerEmailIndexes();
     await Customer.createIndexes();
-    console.log('  - Verified "customers" indexes.');
+    console.log('  - Verified "orders" indexes (unique customerCode, createdBy+accountStatus, email, createdAt).');
+
+    if (existingCols.has('customers')) {
+      const legacyCustomersCount = await mongoose.connection.db.collection('customers').countDocuments();
+      console.log(`  - Legacy "customers" collection detected (${legacyCustomersCount} doc(s), left untouched).`);
+    }
 
     await User.createIndexes();
     console.log('  - Verified "users" indexes (unique email).');
